@@ -16,6 +16,8 @@ from collections import defaultdict
 import numpy as np
 import torch
 
+import bands
+
 PROBE_N = 128
 HF_SIGMA = 1.0
 
@@ -29,11 +31,13 @@ BOOT_SEED = 12345
 CI_ALPHA = 0.05
 
 # VIS B2-B4, RE B5-B7, NIR B8/B8A, SWIR B11/B12. Excludes the 60 m bands.
-LAND_BANDS = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12]
+# [1, 2, 3, 4, 5, 6, 7, 8, 11, 12] in the 13-band layout.
+LAND_BANDS = bands.indices(bands.SURFACE)
 
 # B2, B3, B4, B8 are the only bands natively sampled at 10 m; the rest are upsampled
 # from 20 m and cannot carry real detail at the scale T is trying to measure.
-NATIVE_10M_BANDS = [1, 2, 3, 7]
+# [1, 2, 3, 7] in the 13-band layout.
+NATIVE_10M_BANDS = bands.indices(bands.NATIVE_10M)
 
 
 def _gaussian_kernel1d(sigma, device):
@@ -109,7 +113,7 @@ def load_probe(data_dir, split="val", n=PROBE_N, channel_select=None):
     return {
         "indices": idx,
         "X": torch.from_numpy(x),
-        "Y": torch.from_numpy(np.asarray(Y[idx], dtype=np.float32)),
+        "Y": torch.from_numpy(bands.select(np.asarray(Y[idx], dtype=np.float32))),
         "perm": perm,
         "same_scene_violations": int(bad),
         "n_scenes": len(set(scenes)),

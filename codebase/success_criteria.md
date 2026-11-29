@@ -565,6 +565,76 @@ recomputes the same models on the same patches; no model, threshold or selection
 changed, and the registered verdict is not revisited. Any scene exclusion is reported as
 a sensitivity analysis alongside the full-split figure, never in place of it.
 
+**Results** (`reports/scene_diagnostics_*.txt`, panels in `reports/scenes/`):
+
+1. *Atmospheric bands: refuted.* Test skill is +0.02 over all 13 bands and +0.02 over
+   the ten surface bands.
+2. *One snow scene: confirmed.* `ROIs1158_spring_26` (132 patches) has 54% of pixels at
+   NDWI > 0 with mean visible brightness 7,434 DN; the SWIR composite is cyan, i.e. snow,
+   not cloud or water. Baseline L1 there is 0.78, about ten times a typical scene, and
+   both models are equally wrong: they reproduce the lake outlines SAR sees and paint a
+   snow-free landscape around them. Dry snow is largely transparent at C-band, so its
+   presence is not observable from the input. It carries about a third of every method's
+   pooled test error.
+3. *Not the whole story.* Without that scene test skill is +0.05 / +0.01; without it and
+   `ROIs2017_winter_69`, +0.11 / +0.06; val is +0.22 / +0.18. L1-only is worse than the
+   per-season baseline on 13 of 30 test scenes and 7 of 30 val scenes. Median per-scene
+   skill is +0.07 (test) and +0.13 (val).
+4. *Losing scenes look like a colour problem, not a land-cover problem.* In
+   `winter_69` and `fall_19` the SWIR composite of the ground truth is crisp and shows
+   vegetation and fields, while the true-colour ground truth is washed out and grey -
+   the visual signature of atmospheric haze, which scatters short wavelengths. SEN12MS
+   provides Level-1C top-of-atmosphere reflectance, so haze is part of the target and
+   cannot be inferred from SAR. The models predict clear-sky colours for the correct land
+   cover; the per-season median, itself an average over hazy and clear days, scores
+   better. This is a visual interpretation: pooled per-band test skill is near zero in
+   every band, but that figure is dominated by the snow scene and cannot isolate haze.
+5. *The verdict holds scene by scene.* A3-g3 is worse than L1-only in 26 of 30 scenes on
+   both val and test.
+
+Reported as: full-split figures, plus a sensitivity line without the snow scene labelled
+as a target the input cannot observe. Snow and haze screening of the ground truth is
+future work.
+
+### Amendment, 2026-11-29 (third): 10-band ablation, registered before any run
+
+**Question.** Does dropping the atmospheric bands B1 (aerosol), B9 (water vapour) and B10
+(cirrus) from the generator's output change performance on the ten surface bands?
+
+**Design.** L1-only and A3-g3, seeds 42/43/44, exactly the finals configuration and N = 50
+schedule. The only change is the target layout: ten bands instead of thirteen.
+
+- Bands are selected at load time from the same 13-band arrays (`bands.py`,
+  `S2_BANDS=10`), so the scene split, patches, normalization constants and probe patches
+  are identical. Every band index in training, probe and evaluation is looked up by name;
+  training asserts the selected channels against `y_val.npy` before starting. The 13-band
+  layout resolves to the previous hard-coded indices (verified), so existing results and
+  re-runs are unaffected.
+- For A3-g3 the discriminator input shrinks from 15 to 12 channels (2,773,953 parameters
+  instead of 2,777,025). This is inherent to the change, not a separate factor.
+- Seeds are replicates, not pairs: the output layer differs, so initialisation differs.
+- Run directories carry a `_b10` suffix; the 13-band finals are not touched.
+
+**Evaluation.** Both layouts are scored on the **ten bands they share**, full validation
+split, epoch 50 (`COMMON10=1` for the 13-band models; implicit for the 10-band ones;
+outputs `*_c10.json`). Compared with `compare_bands.py`: mean +- sd per layout and a Welch
+95% interval on the 10-band minus 13-band difference, n = 3 each.
+
+- Primary: L1 over the ten bands, and band-pass correlation on the native 10 m bands.
+- Reported: KID, NDVI/NDWI MAE, per-class and per-band L1.
+- An effect is claimed for a metric only if its Welch interval excludes zero; otherwise
+  "no detectable effect". With n = 3 the interval is wide, so a null is a statement about
+  effects larger than that interval, not proof of no effect.
+
+**Status.** An ablation, not a selection: the 13-band finals stay the reported main
+result whatever this shows. Expectation, stated in advance: small or null, since skill
+over all 13 bands and over the ten surface bands was already identical (+0.22 / +0.22 on
+val, +0.02 / +0.02 on test).
+
+**Test split.** Scored once per layout on the common ten bands after the validation
+comparison is complete. For the 13-band models this is a new scoring of the same models
+on a band subset, written to separate `_c10` files; it decides nothing.
+
 
 **Known untested factor.** The 100-epoch reference run ended at a +81% train/val gap
 with val L1 flat from epoch 20. Augmentation is the one intervention never tried in this

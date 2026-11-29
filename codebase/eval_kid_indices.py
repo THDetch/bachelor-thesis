@@ -8,6 +8,10 @@ threshold are fixed below.
     python eval_kid_indices.py                       # 20-epoch arms, val
     FINALS=1 python eval_kid_indices.py              # 9 finals, epoch 50, val
     FINALS=1 SPLIT=test python eval_kid_indices.py   # 9 finals, test - once only
+
+    # 13- vs 10-band comparison, both scored on the 10 bands they share:
+    FINALS=1 COMMON10=1 python eval_kid_indices.py
+    FINALS=1 S2_BANDS=10 python eval_kid_indices.py
 """
 
 import json
@@ -25,8 +29,8 @@ if gan_repo_path.is_dir():
     sys.path.insert(0, str(gan_repo_path))
 
 from mymodels.cp2pwrapper import Pix2PixWrapper
-from arm_probe import (_blur, _corr, BP_SIGMA_LO, BP_SIGMA_HI, HF_SIGMA,
-                       NATIVE_10M_BANDS, LAND_BANDS)
+from arm_probe import _blur, _corr, BP_SIGMA_LO, BP_SIGMA_HI, HF_SIGMA
+import bands
 
 DATA_DIR = "dataset_all_seasons_scenesplit"
 SPLIT = os.environ.get("SPLIT", "val")
@@ -37,20 +41,27 @@ EPOCH = int(os.environ.get("EPOCH", 50 if FINALS else 20))
 BATCH = 32
 GPU_ID = int(os.environ.get("GPU_ID", 0))
 
+# A 10-band model can only be scored on its 10 bands; a 13-band model is scored on the
+# same 10 when it is being compared with one.
+COMMON10 = os.environ.get("COMMON10") == "1" or bands.N_BANDS == 10
+METRIC_LAYOUT = bands.SURFACE if COMMON10 else bands.LAYOUT
+SUFFIX = "_c10" if COMMON10 else ""
+
 # Training-split p2-p98 per band, the same frozen file that set the figure windows.
 # Never regenerate these from validation or test data.
 STRETCH_FILE = "saturation_train_25697.json"
 STRETCH_PCT = ("p2", "p98")
 
 if FINALS:
-    RUNS = [(f"{a}_s{s}", f"trained_arm_{a}_s{s}")
-            for a in ("L1-only", "A3", "A3-g3") for s in (42, 43, 44)]
+    _arms = ("L1-only", "A3", "A3-g3") if bands.N_BANDS == 13 else ("L1-only", "A3-g3")
+    RUNS = [(f"{a}_s{s}{bands.RUN_SUFFIX}", f"trained_arm_{a}_s{s}{bands.RUN_SUFFIX}")
+            for a in _arms for s in (42, 43, 44)]
 else:
     RUNS = [(a, f"trained_arm_{a}")
             for a in ("A_base", "A0", "A1", "A3", "A3-g3", "A3-g10", "L1-only")]
 
 # The test split is scored exactly once, after every selection decision is final.
-OUT_NAME = "kid_indices.json" if SPLIT == "val" else f"kid_indices_{SPLIT}.json"
+OUT_NAME = ("kid_indices" if SPLIT == "val" else f"kid_indices_{SPLIT}") + SUFFIX + ".json"
 FORCE = os.environ.get("FORCE") == "1"
 
 # Inception takes 3 of 13 bands. True colour, then false colour so NIR is measured too.
@@ -60,7 +71,9 @@ KID_SUBSETS = 100
 KID_SEED = 42
 INCEPTION_SIZE = 299
 
-B = {"B2": 1, "B3": 2, "B4": 3, "B8": 7}
+B = {n: METRIC_LAYOUT.index(n) for n in ("B2", "B3", "B4", "B8")}
+NATIVE = bands.indices(bands.NATIVE_10M, METRIC_LAYOUT)
+SURF = bands.indices(bands.SURFACE, METRIC_LAYOUT)
 
 # Reflectance floor for the index denominators. Below this the ratio is dominated by
 # sensor noise and its sign is arbitrary.
@@ -73,7 +86,7 @@ COVER_CLASSES = ("water", "dense_veg", "sparse_veg", "bare_urban")
 
 
 def to_dn(x, clip, idx):
-    lo, hi = clip[idx + 1]
+    lo, hi = clip[bands.ALL.index(METRIC_LAYOUT[idx]) + 1]
     return lo + (x + 1.0) * 0.5 * (hi - lo)
 
 
@@ -112,8 +125,15 @@ def main():
     X = np.load(os.path.join(DATA_DIR, f"X_{SPLIT}.npy"), mmap_mode="r")
     Y = np.load(os.path.join(DATA_DIR, f"y_{SPLIT}.npy"), mmap_mode="r")
     n, h, _, c_in = X.shape
-    c_out = Y.shape[-1]
-    print(f"{SPLIT} split: {n} patches, {c_in} -> {c_out} channels, {h}px\n")
+    c_model = len(bands.LAYOUT)
+    c_out = len(METRIC_LAYOUT)
+    # Indices into the model's output that make up the scored layout.
+    score_sel = bands.indices(METRIC_LAYOUT)
+    print(bands.describe())
+    print(f"[EVAL] scored on {c_out} bands: {', '.join(METRIC_LAYOUT)}")
+    print(f"[EVAL] KID/NDVI/NDWI {B}, native 10 m {NATIVE}, surface {SURF}")
+    assert all(METRIC_LAYOUT[B[k]] == k for k in B)
+    print(f"{SPLIT} split: {n} patches, {c_in} -> {c_model} channels, {h}px\n")
 
     results = {}
     for arm, run_dir in RUNS:
@@ -138,7 +158,7 @@ def main():
         else:
             state = torch.load(g_path, map_location=device)
 
-        netG = Pix2PixWrapper(in_channels=c_in, out_channels=c_out,
+        netG = Pix2PixWrapper(in_channels=c_in, out_channels=c_model,
                               img_size=h, norm=NORM_G).to(device)
         netG.load_state_dict(state)
         netG.eval()
@@ -160,9 +180,9 @@ def main():
         # Near-zero bias can hide a squashed range; pooled moments over valid pixels.
         spread = {k: dict(f1=0.0, f2=0.0, r1=0.0, r2=0.0, n=0) for k in ("ndvi", "ndwi")}
         bp_c, bp_r, hf_c, hf_r = [], [], [], []
-        native = [b for b in NATIVE_10M_BANDS if b < c_out]
+        native = NATIVE
         # B1, B9, B10 describe the atmosphere, not the surface SAR sees; scored separately.
-        land_b = [b for b in LAND_BANDS if b < c_out]
+        land_b = SURF
         band_sum = np.zeros(c_out)
         pp_l1, pp_l1_land, pp_ndvi = [], [], []
 
@@ -170,8 +190,9 @@ def main():
             for s in range(0, n, BATCH):
                 sl = slice(s, min(s + BATCH, n))
                 real_A = torch.from_numpy(np.ascontiguousarray(X[sl])).to(device)
-                real_B = torch.from_numpy(np.ascontiguousarray(Y[sl])).to(device)
-                fake_B = netG(real_A)
+                real_B = torch.from_numpy(bands.select(np.ascontiguousarray(Y[sl])))
+                real_B = real_B.to(device)[..., score_sel]
+                fake_B = netG(real_A)[..., score_sel]
 
                 abs_err = (fake_B - real_B).abs()
                 l1_sum += float(abs_err.sum())
@@ -241,6 +262,7 @@ def main():
                         a["err"] += float(d.sum())
 
         row = {"epoch": EPOCH, "split": SPLIT, "n_patches": int(n),
+               "model_bands": list(bands.LAYOUT), "scored_bands": list(METRIC_LAYOUT),
                "kid_subset_size": KID_SUBSET_SIZE, "kid_subsets": KID_SUBSETS,
                "index_dn_floor": INDEX_DN_FLOOR,
                "stretch_dn": {k: list(v) for k, v in stretch.items()},
@@ -274,7 +296,7 @@ def main():
 
         with open(out_path, "w") as f:
             json.dump(row, f, indent=2)
-        np.savez(os.path.join(save_dir, f"per_patch_{SPLIT}.npz"),
+        np.savez(os.path.join(save_dir, f"per_patch_{SPLIT}{SUFFIX}.npz"),
                  l1=np.concatenate(pp_l1), l1_land=np.concatenate(pp_l1_land),
                  ndvi_mae=np.concatenate(pp_ndvi))
         results[arm] = row
@@ -307,5 +329,5 @@ def main():
 
 if __name__ == "__main__":
     from report_log import save_output
-    save_output(f"eval_{'finals' if FINALS else 'arms'}_{SPLIT}")
+    save_output(f"eval_{'finals' if FINALS else 'arms'}_{SPLIT}{bands.RUN_SUFFIX}{SUFFIX}")
     main()

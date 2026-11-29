@@ -4,6 +4,8 @@ from torch.utils.data import DataLoader, Dataset
 import matplotlib.pyplot as plt
 from PIL import Image
 
+import bands
+
 # -------------------- CONFIG --------------------
 S1_CLIP = {"VV": (-25.0, 0.0), "VH": (-32.5, 0.0)}
 
@@ -46,11 +48,13 @@ class NPYPairDataset(Dataset):
     numpy-to-tensor copy. Memory mapping leaves the pages to the OS cache instead.
     """
 
-    def __init__(self, x_path, y_path, channel_select=None, return_index=False):
+    def __init__(self, x_path, y_path, channel_select=None, return_index=False,
+                 y_select=None):
         self.x_path = x_path
         self.y_path = y_path
         self.channel_select = channel_select
         self.return_index = return_index
+        self.y_select = None if y_select is None else list(y_select)
 
         X = np.load(x_path, mmap_mode="r")
         Y = np.load(y_path, mmap_mode="r")
@@ -60,7 +64,8 @@ class NPYPairDataset(Dataset):
 
         self._len = len(X)
         self.x_shape = tuple(X.shape)
-        self.y_shape = tuple(Y.shape)
+        self.y_shape = tuple(Y.shape) if self.y_select is None else \
+            tuple(Y.shape[:-1]) + (len(self.y_select),)
 
         del X, Y
 
@@ -84,6 +89,8 @@ class NPYPairDataset(Dataset):
 
         if self.channel_select is not None:
             x = x[..., self.channel_select:self.channel_select + 1]
+        if self.y_select is not None:
+            y = y[..., self.y_select]
 
         out = (
             torch.from_numpy(np.asarray(x, dtype=np.float32)),
@@ -107,12 +114,14 @@ def get_train_val_loaders(
     drop_last=False,
     num_workers=16,
     return_index=False,
+    y_select=None,
 ):
     train_dataset = NPYPairDataset(
         os.path.join(train_data_folder, "X_train.npy"),
         os.path.join(train_data_folder, "y_train.npy"),
         channel_select=channel_select,
         return_index=return_index,
+        y_select=y_select,
     )
 
     val_dataset = NPYPairDataset(
@@ -120,6 +129,7 @@ def get_train_val_loaders(
         os.path.join(val_data_folder, "y_val.npy"),
         channel_select=channel_select,
         return_index=return_index,
+        y_select=y_select,
     )
 
     y_train_lo, y_train_hi = _sampled_range(os.path.join(train_data_folder, "y_train.npy"))
@@ -133,6 +143,8 @@ def get_train_val_loaders(
 
     if channel_select is not None:
         print(f"Selecting channel {channel_select} from input data.")
+    if y_select is not None:
+        print(f"Selecting target channels {list(y_select)} from the 13-band arrays.")
 
     train_loader = DataLoader(
         train_dataset,
@@ -313,7 +325,7 @@ def from_tanh_to_range_torch(x_m11: torch.Tensor, lo: float, hi: float) -> torch
 
 def band_denorm_s2_to_np(y_nhwc: torch.Tensor, band_idx_0based: int, clip_dict: dict) -> np.ndarray:
     """Denorm one S2 band from [-1,1] to its physical range, return numpy."""
-    lo, hi = clip_dict[band_idx_0based + 1]
+    lo, hi = clip_dict[bands.orig(band_idx_0based) + 1]
     band = from_tanh_to_range_torch(y_nhwc[..., band_idx_0based], lo, hi)
     return band.detach().cpu().numpy()
 
@@ -432,7 +444,8 @@ def _s2_pair_to_rgb_shared(pred_nhwc: torch.Tensor, target_nhwc: torch.Tensor, r
         p_np = band_denorm_s2_to_np(pred_nhwc, band_idx, S2_CLIP)
         t_np = band_denorm_s2_to_np(target_nhwc, band_idx, S2_CLIP)
 
-        fixed = S2_DISPLAY_WINDOWS_DN.get(band_idx) if S2_DISPLAY_WINDOWS_DN else None
+        fixed = (S2_DISPLAY_WINDOWS_DN.get(bands.orig(band_idx))
+                 if S2_DISPLAY_WINDOWS_DN else None)
 
         for i in range(N):
             limits = fixed or percentile_limits_np(t_np[i])

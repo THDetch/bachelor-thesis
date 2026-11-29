@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Final runs: {L1-only, A3, A3-g3} x {42, 43, 44}, N=50, linear LR decay from epoch 36.
 #
-#   ./run_finals.sh            # sequential, live output + logs
-#   PARALLEL=2 ./run_finals.sh # two at a time (only if the GPU is not saturated)
+#   ./run_finals.sh               # 13-band finals, sequential, live output + logs
+#   S2_BANDS=10 ./run_finals.sh   # 10-band finals (B1, B9, B10 dropped)
+#   PARALLEL=2 ./run_finals.sh    # two at a time (only if the GPU is not saturated)
 #
 # Order pairs different arms together, so a crash costs one seed of each configuration
 # rather than one whole configuration.
@@ -17,14 +18,28 @@ PARALLEL=${PARALLEL:-1}
 NUM_WORKERS=${NUM_WORKERS:-16}
 GPU_ID=${GPU_ID:-0}
 LOGDIR=${LOGDIR:-logs_finals}
+S2_BANDS=${S2_BANDS:-13}
 
-JOBS=(
-  "L1-only 42"  "A3-g3 42"
-  "A3 42"       "L1-only 43"
-  "A3-g3 43"    "A3 43"
-  "L1-only 44"  "A3-g3 44"
-  "A3 44"
-)
+if [ "$S2_BANDS" = "13" ]; then
+  SUFFIX=""
+  JOBS=(
+    "L1-only 42"  "A3-g3 42"
+    "A3 42"       "L1-only 43"
+    "A3-g3 43"    "A3 43"
+    "L1-only 44"  "A3-g3 44"
+    "A3 44"
+  )
+elif [ "$S2_BANDS" = "10" ]; then
+  SUFFIX="_b10"
+  JOBS=(
+    "L1-only 42"  "A3-g3 42"
+    "L1-only 43"  "A3-g3 43"
+    "L1-only 44"  "A3-g3 44"
+  )
+else
+  echo "ERROR: S2_BANDS must be 13 or 10" >&2
+  exit 1
+fi
 
 # ---- environment -------------------------------------------------------------
 if [ "${CONDA_DEFAULT_ENV:-}" != "$CONDA_ENV" ]; then
@@ -45,15 +60,15 @@ print(f"torch   : {torch.__version__}  cuda={torch.cuda.is_available()}  "
 if not torch.cuda.is_available():
     sys.exit("ERROR: CUDA not available")
 PY
-echo "config  : epochs=${EPOCHS} decay_from=${LINEAR_DECAY_START} parallel=${PARALLEL} workers=${NUM_WORKERS}"
+echo "config  : bands=${S2_BANDS} epochs=${EPOCHS} decay_from=${LINEAR_DECAY_START} parallel=${PARALLEL} workers=${NUM_WORKERS}"
 echo
 
 mkdir -p "$LOGDIR"
 
 run_one() {
   local arm=$1 seed=$2
-  local out="trained_arm_${arm}_s${seed}"
-  local log="${LOGDIR}/${arm}_s${seed}.log"
+  local out="trained_arm_${arm}_s${seed}${SUFFIX}"
+  local log="${LOGDIR}/${arm}_s${seed}${SUFFIX}.log"
 
   if [ -f "${out}/pix2pix/history.csv" ] && \
      [ "$(wc -l < "${out}/pix2pix/history.csv")" -gt "$EPOCHS" ]; then
@@ -66,7 +81,7 @@ run_one() {
   echo "========================================================================"
 
   # -u keeps print() unbuffered through the pipe; tee gives live output and a log.
-  ARM="$arm" SEED="$seed" EPOCHS="$EPOCHS" \
+  ARM="$arm" SEED="$seed" EPOCHS="$EPOCHS" S2_BANDS="$S2_BANDS" \
   LINEAR_DECAY_START="$LINEAR_DECAY_START" \
   NUM_WORKERS="$NUM_WORKERS" GPU_ID="$GPU_ID" \
     python -u "$SCRIPT" 2>&1 | tee "$log"

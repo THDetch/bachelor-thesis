@@ -32,6 +32,7 @@ import matplotlib.pyplot as plt
 
 from myutils import get_train_val_loaders, save_monitor_samples
 from arm_probe import load_probe, run_probe, _load_scene_ids
+import bands
 
 
 # -----------------------------------------------------------------------------
@@ -150,7 +151,7 @@ data_dir = "dataset_all_seasons_scenesplit"
 model_name = "pix2pix"
 # Seed is in the directory name: the finals run the same arm at 42/43/44 and would
 # otherwise overwrite each other.
-run_name = f"arm_{arm}_s{seed}"
+run_name = f"arm_{arm}_s{seed}{bands.RUN_SUFFIX}"
 save_dir = f"trained_{run_name}/{model_name}"
 
 
@@ -200,9 +201,8 @@ lambda_lpips = 10.0
 # If tensors are in [-1,1], SSIM data_range should be 2.0.
 ssim_data_range = 2.0
 
-# LPIPS needs 3 channels. For Sentinel-2: RGB usually B4, B3, B2.
-# Your band indices are zero-based into the 13-band S2 tensor.
-rgb_indices = (3, 2, 1)
+# LPIPS needs 3 channels: B4, B3, B2, looked up in the active band layout.
+rgb_indices = tuple(bands.indices(bands.RGB))
 
 
 # -----------------------------------------------------------------------------
@@ -245,6 +245,7 @@ train_loader, val_loader = get_train_val_loaders(
     # Two persistent loaders per run, so concurrent runs multiply this. Lower it when
     # several finals share one machine.
     num_workers=int(os.environ.get("NUM_WORKERS", 16)),
+    y_select=None if bands.N_BANDS == 13 else bands.SRC,
 )
 
 monitor_batch = next(iter(val_loader))
@@ -267,6 +268,20 @@ channels_out = data_shape_opt[3]
 print(f"Dimensions: {height}x{width}")
 print(f"Input channels: {channels_in}")
 print(f"Output channels: {channels_out}")
+
+# A shifted band index fails silently everywhere downstream, so check the layout against
+# the raw 13-band array before any GPU time is spent.
+print(bands.describe())
+assert channels_out == len(bands.LAYOUT), (
+    f"loader yields {channels_out} target bands, layout expects {len(bands.LAYOUT)}")
+assert [bands.LAYOUT[i] for i in rgb_indices] == list(bands.RGB), rgb_indices
+_raw = np.load(os.path.join(data_dir, "y_val.npy"), mmap_mode="r")
+for _k, _src in enumerate(bands.SRC):
+    assert np.array_equal(np.asarray(_raw[0, ..., _src]),
+                          val_loader.dataset[0][1][..., _k].numpy()), (
+        f"layout channel {_k} ({bands.LAYOUT[_k]}) is not raw channel {_src}")
+del _raw
+print(f"[BANDS] verified {len(bands.SRC)} target channels against y_val.npy")
 
 
 from mymodels.cp2pwrapper import Pix2PixWrapper
@@ -424,8 +439,11 @@ def check_arm_networks():
     assert bool(norms) == expect_norm, (
         f"arm {arm} expects norm layers in D: {expect_norm}, found {len(norms)}")
 
-    assert param_count_D == 2_777_025, (
-        f"netD has {param_count_D:,} parameters, expected 2,777,025; "
+    # 2,777,025 for 2 SAR + 13 optical input channels; only the first conv (4x4, 64
+    # filters) depends on the channel count.
+    expected_D = 2_777_025 - 16 * 64 * (15 - (channels_in + channels_out))
+    assert param_count_D == expected_D, (
+        f"netD has {param_count_D:,} parameters, expected {expected_D:,}; "
         "the arms must differ only by their norm modules")
 
     stds = [float(_sn_weight(m).std()) for m in convs] if use_spectral_norm \
@@ -527,6 +545,7 @@ config = {
     "ssim_data_range": ssim_data_range,
     "rgb_indices": rgb_indices,
     "input_channel_select": input_channel_select,
+    "s2_bands": list(bands.LAYOUT),
 }
 
 with open(os.path.join(save_dir, "config.json"), "w") as f:
