@@ -1,10 +1,15 @@
-"""Registered comparison on the 3-seed finals, full validation split, from kid_indices.json.
+"""Registered comparison on the 3-seed finals, full split, from kid_indices*.json.
 
-    python compare_finals_val.py
+    python compare_finals_val.py              # validation
+    SPLIT=test python compare_finals_val.py   # test
 """
 
 import json
+import os
 import numpy as np
+
+SPLIT = os.environ.get("SPLIT", "val")
+FNAME = "kid_indices.json" if SPLIT == "val" else f"kid_indices_{SPLIT}.json"
 
 ARMS = ("L1-only", "A3", "A3-g3")
 SEEDS = (42, 43, 44)
@@ -14,7 +19,7 @@ CLS = ("water", "dense_veg", "sparse_veg", "bare_urban")
 R = {}
 for a in ARMS:
     for s in SEEDS:
-        R[(a, s)] = json.load(open(f"trained_arm_{a}_s{s}/pix2pix/kid_indices.json"))
+        R[(a, s)] = json.load(open(f"trained_arm_{a}_s{s}/pix2pix/{FNAME}"))
 
 missing = [k for k, v in R.items() if "L1_water" not in v]
 if missing:
@@ -23,9 +28,11 @@ if missing:
 KEYS = ["L1", "bp_corr_10m", "bp_ratio_10m", "hf_corr_10m", "hf_ratio_10m",
         "kid_rgb_mean", "kid_false_colour_mean", "ndvi_mae", "ndvi_bias",
         "ndwi_mae", "ndwi_bias", "ndvi_land_mae", "ndwi_water_mae", "ndwi_water_bias"]
+KEYS += [k for k in ("ndvi_spread_ratio", "ndwi_spread_ratio")
+         if all(k in v for v in R.values())]
 KEYS += [f"L1_{c}" for c in CLS if "L1_water" in R[("L1-only", 42)]]
 
-print(f"=== full val split, epoch 50, mean +- sd over 3 seeds ===")
+print(f"=== full {SPLIT} split, epoch 50, mean +- sd over 3 seeds ===")
 print(f"{'metric':18}" + "".join(f"{a:>22}" for a in ARMS))
 for k in KEYS:
     row = f"{k:18}"
@@ -45,7 +52,7 @@ for t in ("A3", "A3-g3"):
               f"{100 * d.mean() / abs(base):+7.1f}%  "
               + "".join("+" if x > 0 else "-" for x in d))
 
-print("\n=== registered rule, A3-g3 vs L1-only, seed means, full val split ===")
+print(f"\n=== registered rule, A3-g3 vs L1-only, seed means, full {SPLIT} split ===")
 m = lambda a, k: np.mean([R[(a, s)][k] for s in SEEDS])
 t, c = "A3-g3", "L1-only"
 p = m(t, "bp_corr_10m") > m(c, "bp_corr_10m")
@@ -60,5 +67,5 @@ print("  per seed primary: " + ", ".join(
     for s in SEEDS))
 
 if "frac_water" in R[("L1-only", 42)]:
-    print("\n  val pixel share: " + ", ".join(
+    print(f"\n  {SPLIT} pixel share: " + ", ".join(
         f"{cl} {100 * R[('L1-only', 42)]['frac_' + cl]:.1f}%" for cl in CLS))

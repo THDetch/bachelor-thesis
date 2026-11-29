@@ -157,6 +157,8 @@ def main():
         l1_sum, l1_n = 0.0, 0
         cls_sum = {c: 0.0 for c in COVER_CLASSES}
         cls_n = {c: 0 for c in COVER_CLASSES}
+        # Near-zero bias can hide a squashed range; pooled moments over valid pixels.
+        spread = {k: dict(f1=0.0, f2=0.0, r1=0.0, r2=0.0, n=0) for k in ("ndvi", "ndwi")}
         bp_c, bp_r, hf_c, hf_r = [], [], [], []
         native = [b for b in NATIVE_10M_BANDS if b < c_out]
 
@@ -212,6 +214,13 @@ def main():
                 total_px += float(valid.numel())
 
                 for name, f, r in (("ndvi", f_ndvi, r_ndvi), ("ndwi", f_ndwi, r_ndwi)):
+                    fv, rv = f[valid].double(), r[valid].double()
+                    sp = spread[name]
+                    sp["f1"] += float(fv.sum())
+                    sp["f2"] += float((fv * fv).sum())
+                    sp["r1"] += float(rv.sum())
+                    sp["r2"] += float((rv * rv).sum())
+                    sp["n"] += fv.numel()
                     for suffix, m in (("", valid), ("_water", water), ("_land", land)):
                         d = (f - r)[m]
                         a = acc[name + suffix]
@@ -240,6 +249,14 @@ def main():
         for c in COVER_CLASSES:
             row[f"L1_{c}"] = cls_sum[c] / max(cls_n[c], 1)
             row[f"frac_{c}"] = cls_n[c] / total
+        for name, sp in spread.items():
+            n_ = max(sp["n"], 1)
+            fm, rm = sp["f1"] / n_, sp["r1"] / n_
+            fs = max(sp["f2"] / n_ - fm * fm, 0.0) ** 0.5
+            rs = max(sp["r2"] / n_ - rm * rm, 0.0) ** 0.5
+            row[f"{name}_pred_mean"], row[f"{name}_real_mean"] = fm, rm
+            row[f"{name}_pred_std"], row[f"{name}_real_std"] = fs, rs
+            row[f"{name}_spread_ratio"] = fs / rs if rs else float("nan")
 
         with open(out_path, "w") as f:
             json.dump(row, f, indent=2)
