@@ -52,5 +52,15 @@
   "L1_sparse_veg": 0.06886548393212527,
   "frac_sparse_veg": 0.32487808723522643,
   "L1_bare_urban": 0.11324710712973425,
-  "frac_bare_urban": 0.19540635273667792
+  "frac_bare_urban": 0.19540635273667792,
+  "ndvi_pred_mean": 0.3746519448098383,
+  "ndvi_real_mean": 0.3649125482036818,
+  "ndvi_pred_std": 0.275704899996145,
+  "ndvi_real_std": 0.306514397349387,
+  "ndvi_spread_ratio": 0.8994843386814123,
+  "ndwi_pred_mean": -0.3077212216571635,
+  "ndwi_real_mean": -0.3087120628711755,
+  "ndwi_pred_std": 0.2766946615860944,
+  "ndwi_real_std": 0.297806449522827,
+  "ndwi_spread_ratio": 0.9291090304774802
 }
