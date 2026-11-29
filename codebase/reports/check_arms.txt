@@ -1,0 +1,85 @@
+
+A_base  [20 epochs]
+   S1  FAIL   D_out_fake 0.0329, D_loss 0.0162  <- saturation, retry lr_D 2.5e-5
+   S2  FAIL   G_GAN 0.9621
+   S3  FAIL   mean(18-20)/mean(9-11) 0.302
+    T   REF   bp_corr_10m 0.1696, hf_ratio 0.4347, hf_ratio_10m n/a  [reported]
+    F   REF   val_L1 0.07755 (reference value)
+    M   REF   D(real)-D(fake) not available (NO per-patch scores; run backfill_probe.py for epochs 18-20)
+    C   REF   D(real)-D(shuf) not available (NO per-patch scores; run backfill_probe.py for epochs 18-20)
+    ~   REF   hf_corr 0.0196 (back-filled, epoch 20), grad 0.3528  [reported]
+        REF   D(real) growth +25.1%  [reported]
+
+A0  [20 epochs]
+   S1  FAIL   D_out_fake 0.0874, D_loss 0.0548  <- saturation, retry lr_D 2.5e-5
+   S2  PASS   G_GAN 0.8809
+   S3  FAIL   mean(18-20)/mean(9-11) 0.404
+    T   REF   bp_corr_10m 0.1542, hf_ratio 0.6722, hf_ratio_10m n/a  [reported]
+    F  PASS   val_L1 0.08488, limit 0.08531
+    M  PASS   D(real)-D(fake) 0.5686, CI low 0.5421 (pooled 3 ep)  [AUC 0.976, reported]
+    C  PASS   D(real)-D(shuf) 0.5925, CI low 0.5658 (pooled 3 ep)  [AUC 0.980, reported]
+    ~   REF   hf_corr 0.0158 (back-filled, epoch 20), grad 1.0321  [reported]
+        REF   D(real) growth +60.2%  [reported]
+
+A1  [20 epochs]
+   S1  PASS   D_out_fake 0.2741, D_loss 0.1191
+   S2  PASS   G_GAN 0.5836
+   S3  PASS   mean(18-20)/mean(9-11) 0.979
+    T   REF   bp_corr_10m 0.1437, hf_ratio 0.5353, hf_ratio_10m n/a  [reported]
+    F  PASS   val_L1 0.08512, limit 0.08531
+    M  PASS   D(real)-D(fake) 0.3398, CI low 0.3147 (pooled 3 ep)  [AUC 0.872, reported]
+    C  FAIL   D(real)-D(shuf) -0.0732, CI low -0.0873 (pooled 3 ep)  [AUC 0.410, reported]
+    ~   REF   hf_corr 0.0158, grad 0.1785  [reported]
+        REF   D(real) growth -0.1%  <- too weak, retry lr_D 1e-4  [reported]
+     A2: not run
+
+A3  [20 epochs]
+   S1  PASS   D_out_fake 0.2482, D_loss 0.1479
+   S2  PASS   G_GAN 0.6127
+   S3  PASS   mean(18-20)/mean(9-11) 1.062
+    T   REF   bp_corr_10m 0.1613, hf_ratio 0.485, hf_ratio_10m n/a  [reported]
+    F  PASS   val_L1 0.07903, limit 0.08531
+    M  PASS   D(real)-D(fake) 0.1994, CI low 0.1776 (pooled 3 ep)  [AUC 0.805, reported]
+    C  PASS   D(real)-D(shuf) 0.2377, CI low 0.2163 (pooled 3 ep)  [AUC 0.839, reported]
+    ~   REF   hf_corr 0.0264, grad 0.1891  [reported]
+        REF   D(real) growth +20.0%  [reported]
+
+A3-g3  [20 epochs]
+   S1  PASS   D_out_fake 0.3136, D_loss 0.1834
+   S2  PASS   G_GAN 0.5044
+   S3  PASS   mean(18-20)/mean(9-11) 1.035
+    T   REF   bp_corr_10m 0.1481, hf_ratio 0.6885, hf_ratio_10m n/a  [reported]
+    F  PASS   val_L1 0.07879, limit 0.08531
+    M  PASS   D(real)-D(fake) 0.0589, CI low 0.042 (pooled 3 ep)  [AUC 0.623, reported]
+    C  PASS   D(real)-D(shuf) 0.1819, CI low 0.1634 (pooled 3 ep)  [AUC 0.817, reported]
+    ~   REF   hf_corr 0.0219, grad 0.2924  [reported]
+        REF   D(real) growth +14.1%  [reported]
+
+A3-g10  [20 epochs]
+   S1  PASS   D_out_fake 0.347, D_loss 0.2041
+   S2  PASS   G_GAN 0.4501
+   S3  PASS   mean(18-20)/mean(9-11) 1.042
+    T   REF   bp_corr_10m 0.1276, hf_ratio 0.7131, hf_ratio_10m n/a  [reported]
+    F  PASS   val_L1 0.08178, limit 0.08531
+    M  FAIL   D(real)-D(fake) -0.0066, CI low -0.0164 (pooled 3 ep)  [AUC 0.474, reported]
+    C  PASS   D(real)-D(shuf) 0.1554, CI low 0.1407 (pooled 3 ep)  [AUC 0.844, reported]
+    ~   REF   hf_corr 0.0204, grad 0.6809  [reported]
+        REF   D(real) growth +13.0%  [reported]
+
+L1-only  [20 epochs]
+   S1   REF   D_out_fake 0.0548, D_loss 0.0576  <- saturation, retry lr_D 2.5e-5  [observer D, not scored]
+   S2   REF   G_GAN 0.9229  [observer D, not scored]
+   S3   REF   mean(18-20)/mean(9-11) 0.777  [observer D, not scored]
+    T   REF   bp_corr_10m 0.1821, hf_ratio 0.1542, hf_ratio_10m 0.1434  [reported]
+    F  PASS   val_L1 0.07513, limit 0.08531
+    M   REF   D(real)-D(fake) 0.5913, CI low 0.5706 (pooled 3 ep)  [AUC 0.987, reported]  [observer D, not scored]
+    C   REF   D(real)-D(shuf) 0.4421, CI low 0.4233 (pooled 3 ep)  [AUC 0.960, reported]  [observer D, not scored]
+    ~   REF   hf_corr 0.0443, grad 0.0  [reported]
+        REF   D(real) growth +48.5%  [reported]
+
+[WARN] M and C need per-patch scores at epochs 18-20, which A_base lack. Run backfill_probe.py for those epochs.
+
+A_base reproduction vs the reference run (epoch 1):
+         train_G_L1_raw  0.106306 vs 0.106631   diff 3.26e-04   PASS
+       train_D_out_fake  0.222166 vs 0.218416   diff 3.75e-03   FAIL
+            train_G_GAN  0.690076 vs 0.695282   diff 5.21e-03   FAIL

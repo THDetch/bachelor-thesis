@@ -12,6 +12,9 @@ SEEDS = [42, 43, 44]
 W = (48, 50)
 T975_DF2 = 4.303
 
+from report_log import save_output
+save_output("compare_finals_history")
+
 
 def load(a, s):
     with open(f"trained_arm_{a}_s{s}/pix2pix/history.csv", newline="") as f:

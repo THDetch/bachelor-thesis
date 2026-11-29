@@ -229,4 +229,6 @@ def main():
 
 
 if __name__ == "__main__":
+    from report_log import save_output
+    save_output("baselines")
     main()

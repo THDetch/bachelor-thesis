@@ -11,6 +11,9 @@ import numpy as np
 SPLIT = os.environ.get("SPLIT", "val")
 FNAME = "kid_indices.json" if SPLIT == "val" else f"kid_indices_{SPLIT}.json"
 
+from report_log import save_output
+save_output(f"compare_finals_{SPLIT}")
+
 ARMS = ("L1-only", "A3", "A3-g3")
 SEEDS = (42, 43, 44)
 T975 = 4.303

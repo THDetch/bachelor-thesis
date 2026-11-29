@@ -1,0 +1,63 @@
+=== epoch 20 probe, val_L1 is the registered mean of epochs 18-20 ===
+arm        lam  BPcorr10m  BPratio10m  HFcorr10m  HFratio10m    val_L1
+L1-only      0     0.1821      0.4929     0.0423      0.1416   0.07513
+A_base       1     0.1696      0.5131     0.0153      0.4384   0.07755
+A3           1     0.1613      0.9312     0.0251      0.4410   0.07903
+A0           1     0.1542      0.9086     0.0143      0.7241   0.08488
+A3-g3        3     0.1481      1.1946     0.0206      0.6786   0.07879
+A1           1     0.1437      1.0473     0.0232      0.5053   0.08512
+A3-g10      10     0.1276      1.2069     0.0139      0.7911   0.08178
+
+  band-pass, DoG sigma 2-8, native 10 m: ratio vs corr across the lambda ladder, r = -0.925
+    lambda  0   ratio 0.4929   corr 0.1821
+    lambda  1   ratio 0.9312   corr 0.1613
+    lambda  3   ratio 1.1946   corr 0.1481
+    lambda 10   ratio 1.2069   corr 0.1276
+
+  high-pass, sigma 1, native 10 m: ratio vs corr across the lambda ladder, r = -0.981
+    lambda  0   ratio 0.1416   corr 0.0423
+    lambda  1   ratio 0.4410   corr 0.0251
+    lambda  3   ratio 0.6786   corr 0.0206
+    lambda 10   ratio 0.7911   corr 0.0139
+
+=== pre-registered comparison: A3-g3 vs L1-only ===
+  PRIMARY  band-pass corr (10 m)   A3-g3 0.1481 vs L1-only 0.1821  (-18.7%)  -> FAIL
+  GUARD    val_L1 (mean 18-20)      0.07879 vs limit 0.07889  -> PASS
+  GUARD    NDVI MAE within 5%        0.15294 vs limit 0.14374  -> FAIL
+  GUARD    NDWI MAE within 5%        0.12230 vs limit 0.11828  -> FAIL
+
+  Reported, no pass/fail: KID, PSD ratio 30-100 m, HF ratio, hf_corr
+
+  VERDICT  primary fails -> L1-only preferred. Guards and reported metrics cannot reverse it.
+
+=== KID and spectral indices, val split, 3138 patches, epoch 20 ===
+    KID 100 subsets x 1000, index floor 100 DN, masked 1.0e-06
+
+arm        lam |   KID true colour   KID false colour |  NDVI mae  NDVI bias  NDWI mae  NDWI bias
+A_base       1 |    0.0992+-0.0024     0.0927+-0.0036 |    0.1357    -0.0101    0.1151    +0.0298
+A0           1 |    0.1066+-0.0031     0.1011+-0.0036 |    0.1441    -0.0291    0.1216    +0.0284
+A3-g3        3 |    0.1082+-0.0029     0.0883+-0.0029 |    0.1529    +0.0071    0.1223    -0.0021
+A3-g10      10 |    0.1086+-0.0032     0.0779+-0.0028 |    0.1470    -0.0094    0.1228    +0.0078
+A1           1 |    0.1207+-0.0031     0.1092+-0.0036 |    0.1429    -0.0181    0.1191    +0.0173
+A3           1 |    0.1272+-0.0031     0.1033+-0.0037 |    0.1447    +0.0096    0.1167    +0.0102
+L1-only      0 |    0.1318+-0.0032     0.1225+-0.0045 |    0.1369    +0.0032    0.1127    +0.0178
+
+  split by ground-truth water (NDWI > 0)
+arm        lam |  NDVI mae land  NDVI bias land |  NDWI mae water  NDWI bias water
+A_base       1 |         0.1268         -0.0312 |          0.2300          -0.1343
+L1-only      0 |         0.1330         -0.0019 |          0.2013          -0.0327
+A0           1 |         0.1377         -0.0453 |          0.2515          -0.1241
+A1           1 |         0.1384         -0.0285 |          0.2451          -0.0903
+A3           1 |         0.1414         +0.0019 |          0.2122          -0.0680
+A3-g10      10 |         0.1427         -0.0087 |          0.2220          -0.0382
+A3-g3        3 |         0.1448         -0.0131 |          0.2303          -0.1286
+
+  A3-g3 vs L1-only, lower is better on all of these:
+    KID true colour      0.1082 vs   0.1318    -17.9%  -> A3-g3 better
+    KID false colour     0.0883 vs   0.1225    -27.9%  -> A3-g3 better
+    NDVI MAE             0.1529 vs   0.1369    +11.7%  -> L1-only better
+    NDWI MAE             0.1223 vs   0.1127     +8.6%  -> L1-only better
+    NDVI MAE land        0.1448 vs   0.1330     +8.8%  -> L1-only better
+    NDWI MAE water       0.2303 vs   0.2013    +14.4%  -> L1-only better
+    KID true colour gap is 5.4x the combined subset sd
+    KID false colour gap is 6.4x the combined subset sd

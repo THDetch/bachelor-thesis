@@ -1,0 +1,40 @@
+=== val: per scene, L1 over all bands (seed means), sorted by where L1-only loses most to the per-season baseline ===
+scene                      seas      n  NDWI>0  vis DN    base  L1-only   A3-g3  skill
+ROIs1970_fall_81           fall     85    0.0%     nan  0.0558   0.0741  0.0808  -0.33
+ROIs1970_fall_37           fall     87    0.3%     867  0.0381   0.0522  0.0541  -0.37
+ROIs1158_spring_6          spring  137    0.0%    1384  0.0538   0.0601  0.0658  -0.12
+ROIs1868_summer_8          summer  111    0.6%     746  0.0533   0.0585  0.0626  -0.10
+ROIs1970_fall_41           fall     80   57.8%     574  0.1468   0.1535  0.1310  -0.05
+ROIs1158_spring_97         spring  141    0.9%     583  0.0394   0.0425  0.0491  -0.08
+ROIs1158_spring_41         spring  133    0.0%     nan  0.0422   0.0426  0.0422  -0.01
+ROIs1158_spring_40         spring  104    0.0%     832  0.0682   0.0678  0.0790  +0.01
+ROIs1970_fall_85           fall     76    0.2%     754  0.0554   0.0540  0.0595  +0.02
+ROIs1158_spring_109        spring   65    3.7%     901  0.0647   0.0621  0.0670  +0.04
+ROIs1158_spring_121        spring  121    2.0%     719  0.0733   0.0717  0.0775  +0.02
+ROIs1868_summer_93         summer   24    0.2%     939  0.0987   0.0861  0.0898  +0.13
+ROIs1970_fall_131          fall     46    1.8%    1044  0.0597   0.0511  0.0601  +0.15
+ROIs1158_spring_83         spring  128    0.4%    1299  0.0741   0.0681  0.0697  +0.08
+ROIs1868_summer_19         summer   93    0.0%     nan  0.1281   0.1188  0.1191  +0.07
+ROIs1970_fall_118          fall     70    2.0%    1005  0.1057   0.0917  0.0961  +0.13
+ROIs1970_fall_42           fall     82    0.0%    1390  0.0758   0.0568  0.0655  +0.25
+ROIs2017_winter_77         winter  125    2.0%    1851  0.1273   0.1136  0.1193  +0.11
+ROIs1970_fall_102          fall     89   24.5%     999  0.0966   0.0768  0.0793  +0.21
+ROIs1868_summer_140        summer  121    2.4%     795  0.0707   0.0541  0.0587  +0.23
+ROIs1970_fall_26           fall     90    0.2%     556  0.1120   0.0884  0.0980  +0.21
+ROIs1970_fall_84           fall     89    5.8%     667  0.1536   0.1280  0.1229  +0.17
+ROIs2017_winter_140        winter  165    0.1%     868  0.0993   0.0846  0.0876  +0.15
+ROIs1868_summer_90         summer  101    7.6%     663  0.1091   0.0823  0.0844  +0.25
+ROIs2017_winter_21         winter  152    0.0%    1032  0.0746   0.0536  0.0586  +0.28
+ROIs2017_winter_84         winter  149   36.2%     953  0.1045   0.0779  0.0779  +0.25
+ROIs1868_summer_11         summer  103    0.0%     nan  0.0776   0.0237  0.0297  +0.69
+ROIs2017_winter_61         winter  142    0.1%     818  0.1842   0.1342  0.1408  +0.27
+ROIs1868_summer_146        summer  113   43.0%    1078  0.1292   0.0543  0.0563  +0.58
+ROIs1868_summer_76         summer  116   75.4%     616  0.1881   0.0231  0.0236  +0.88
+
+=== pooled skill vs per-season baseline (all bands / surface bands only) ===
+  all scenes                   (30 scenes)  L1-only +0.22 / +0.22   A3-g3 +0.18 / +0.18
+  without worst scene          (29 scenes)  L1-only +0.22 / +0.23   A3-g3 +0.19 / +0.20
+  without worst 2              (28 scenes)  L1-only +0.23 / +0.24   A3-g3 +0.20 / +0.21
+  without bright-water scenes  (30 scenes)  L1-only +0.22 / +0.22   A3-g3 +0.18 / +0.18
+
+  scenes where L1-only is worse than the per-season baseline: 7 of 30

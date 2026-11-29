@@ -227,4 +227,6 @@ def report_kid_indices(data):
 
 
 if __name__ == "__main__":
+    from report_log import save_output
+    save_output("compare_arms")
     main()

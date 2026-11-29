@@ -306,4 +306,6 @@ def main():
 
 
 if __name__ == "__main__":
+    from report_log import save_output
+    save_output(f"eval_{'finals' if FINALS else 'arms'}_{SPLIT}")
     main()
