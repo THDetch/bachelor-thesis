@@ -1,11 +1,13 @@
-"""KID and spectral-index metrics on the full validation split, per arm.
+"""KID, spectral-index, L1 and band-pass metrics on a full split, per run.
 
 Frozen spec: see the 2026-11-14 (third) amendment in success_criteria.md. Nothing here
 is tunable after the fact - the stretch windows are the training-split p2-p98 already
 recorded in saturation_train_25697.json, and the band triples, resize and water
 threshold are fixed below.
 
-    python eval_kid_indices.py
+    python eval_kid_indices.py                       # 20-epoch arms, val
+    FINALS=1 python eval_kid_indices.py              # 9 finals, epoch 50, val
+    FINALS=1 SPLIT=test python eval_kid_indices.py   # 9 finals, test - once only
 """
 
 import json
@@ -23,21 +25,33 @@ if gan_repo_path.is_dir():
     sys.path.insert(0, str(gan_repo_path))
 
 from mymodels.cp2pwrapper import Pix2PixWrapper
+from arm_probe import (_blur, _corr, BP_SIGMA_LO, BP_SIGMA_HI, HF_SIGMA,
+                       NATIVE_10M_BANDS)
 
 DATA_DIR = "dataset_all_seasons_scenesplit"
-SPLIT = "val"
+SPLIT = os.environ.get("SPLIT", "val")
+FINALS = os.environ.get("FINALS") == "1"
 MODEL_NAME = "pix2pix"
 NORM_G = "batch"
-EPOCH = 20
+EPOCH = int(os.environ.get("EPOCH", 50 if FINALS else 20))
 BATCH = 32
-GPU_ID = 0
+GPU_ID = int(os.environ.get("GPU_ID", 0))
 
 # Training-split p2-p98 per band, the same frozen file that set the figure windows.
 # Never regenerate these from validation or test data.
 STRETCH_FILE = "saturation_train_25697.json"
 STRETCH_PCT = ("p2", "p98")
 
-ARMS = ["A_base", "A0", "A1", "A3", "A3-g3", "A3-g10", "L1-only"]
+if FINALS:
+    RUNS = [(f"{a}_s{s}", f"trained_arm_{a}_s{s}")
+            for a in ("L1-only", "A3", "A3-g3") for s in (42, 43, 44)]
+else:
+    RUNS = [(a, f"trained_arm_{a}")
+            for a in ("A_base", "A0", "A1", "A3", "A3-g3", "A3-g10", "L1-only")]
+
+# The test split is scored exactly once, after every selection decision is final.
+OUT_NAME = "kid_indices.json" if SPLIT == "val" else f"kid_indices_{SPLIT}.json"
+FORCE = os.environ.get("FORCE") == "1"
 
 # Inception takes 3 of 13 bands. True colour, then false colour so NIR is measured too.
 TRIPLES = {"rgb": ("B4", "B3", "B2"), "false_colour": ("B8", "B4", "B3")}
@@ -98,15 +112,25 @@ def main():
     print(f"{SPLIT} split: {n} patches, {c_in} -> {c_out} channels, {h}px\n")
 
     results = {}
-    for arm in ARMS:
-        save_dir = f"trained_arm_{arm}/{MODEL_NAME}"
+    for arm, run_dir in RUNS:
+        save_dir = f"{run_dir}/{MODEL_NAME}"
+        out_path = os.path.join(save_dir, OUT_NAME)
+        if SPLIT == "test" and os.path.isfile(out_path) and not FORCE:
+            print(f"{arm}: {out_path} exists; the test split is scored once. "
+                  f"Set FORCE=1 only to recover from a crash.")
+            continue
+
         g_path = os.path.join(save_dir, f"{MODEL_NAME}_epoch_{EPOCH:03d}_netG.pth")
         if not os.path.isfile(g_path):
             ck = os.path.join(save_dir, "checkpoint_last.pt")
             if not os.path.isfile(ck):
                 print(f"{arm}: no epoch-{EPOCH} generator, skipping")
                 continue
-            state = torch.load(ck, map_location=device, weights_only=False)["netG"]
+            ckpt = torch.load(ck, map_location=device, weights_only=False)
+            if ckpt.get("epoch", -1) + 1 != EPOCH:
+                print(f"{arm}: checkpoint_last.pt is not epoch {EPOCH}, skipping")
+                continue
+            state = ckpt["netG"]
         else:
             state = torch.load(g_path, map_location=device)
 
@@ -126,6 +150,9 @@ def main():
                 "ndvi_land", "ndwi_land")}
         masked_px = 0.0
         total_px = 0.0
+        l1_sum, l1_n = 0.0, 0
+        bp_c, bp_r, hf_c, hf_r = [], [], [], []
+        native = [b for b in NATIVE_10M_BANDS if b < c_out]
 
         with torch.no_grad():
             for s in range(0, n, BATCH):
@@ -133,6 +160,20 @@ def main():
                 real_A = torch.from_numpy(np.ascontiguousarray(X[sl])).to(device)
                 real_B = torch.from_numpy(np.ascontiguousarray(Y[sl])).to(device)
                 fake_B = netG(real_A)
+
+                l1_sum += float((fake_B - real_B).abs().sum())
+                l1_n += fake_B.numel()
+
+                f_bp = _blur(fake_B, BP_SIGMA_LO) - _blur(fake_B, BP_SIGMA_HI)
+                r_bp = _blur(real_B, BP_SIGMA_LO) - _blur(real_B, BP_SIGMA_HI)
+                bp_c.append(_corr(f_bp, r_bp)[:, native].cpu().numpy())
+                bp_r.append((f_bp.std((1, 2)) / (r_bp.std((1, 2)) + 1e-12))
+                            [:, native].cpu().numpy())
+                f_hf = fake_B - _blur(fake_B, HF_SIGMA)
+                r_hf = real_B - _blur(real_B, HF_SIGMA)
+                hf_c.append(_corr(f_hf, r_hf)[:, native].cpu().numpy())
+                hf_r.append((f_hf.std((1, 2)) / (r_hf.std((1, 2)) + 1e-12))
+                            [:, native].cpu().numpy())
 
                 r_dn = torch.stack(
                     [to_dn(real_B[..., i], clip, i) for i in range(c_out)], -1)
@@ -167,7 +208,12 @@ def main():
                "kid_subset_size": KID_SUBSET_SIZE, "kid_subsets": KID_SUBSETS,
                "index_dn_floor": INDEX_DN_FLOOR,
                "stretch_dn": {k: list(v) for k, v in stretch.items()},
-               "masked_fraction": masked_px / max(total_px, 1.0)}
+               "masked_fraction": masked_px / max(total_px, 1.0),
+               "L1": l1_sum / max(l1_n, 1),
+               "bp_corr_10m": float(np.concatenate(bp_c).mean()),
+               "bp_ratio_10m": float(np.concatenate(bp_r).mean()),
+               "hf_corr_10m": float(np.concatenate(hf_c).mean()),
+               "hf_ratio_10m": float(np.concatenate(hf_r).mean())}
         for key in TRIPLES:
             m, sd = kid[key].compute()
             row[f"kid_{key}_mean"] = float(m)
@@ -176,28 +222,26 @@ def main():
             row[f"{name}_mae"] = a["ae"] / max(a["n"], 1.0)
             row[f"{name}_bias"] = a["err"] / max(a["n"], 1.0)
 
-        with open(os.path.join(save_dir, "kid_indices.json"), "w") as f:
+        with open(out_path, "w") as f:
             json.dump(row, f, indent=2)
         results[arm] = row
 
-        print(f"{arm:9} KID rgb {row['kid_rgb_mean']:.4f}+-{row['kid_rgb_std']:.4f}  "
+        print(f"{arm:12} L1 {row['L1']:.5f}  BPcorr10m {row['bp_corr_10m']:.4f}  "
+              f"KID rgb {row['kid_rgb_mean']:.4f}+-{row['kid_rgb_std']:.4f}  "
               f"false {row['kid_false_colour_mean']:.4f}"
               f"+-{row['kid_false_colour_std']:.4f}  "
               f"NDVI mae {row['ndvi_mae']:.4f} bias {row['ndvi_bias']:+.4f}  "
-              f"NDWI mae {row['ndwi_mae']:.4f} bias {row['ndwi_bias']:+.4f}  "
-              f"masked {row['masked_fraction']:.2%}")
+              f"NDWI mae {row['ndwi_mae']:.4f} bias {row['ndwi_bias']:+.4f}")
 
     if not results:
         return
-    print(f"\n{'arm':9} {'KID rgb':>9} {'KID false':>10} {'NDVI mae':>9} "
-          f"{'NDVI bias':>10} {'NDWI mae':>9} {'NDWI bias':>10} "
-          f"{'NDWI mae wtr':>13} {'NDVI mae land':>14}")
-    for a in sorted(results, key=lambda k: results[k]["kid_rgb_mean"]):
+    print(f"\n{'run':12} {'L1':>8} {'BPcorr':>7} {'KID rgb':>8} {'KID fc':>8} "
+          f"{'NDVI mae':>9} {'NDVI bias':>10} {'NDWI mae':>9} {'NDWI bias':>10}")
+    for a in results:
         r = results[a]
-        print(f"{a:9} {r['kid_rgb_mean']:9.4f} {r['kid_false_colour_mean']:10.4f} "
-              f"{r['ndvi_mae']:9.4f} {r['ndvi_bias']:+10.4f} "
-              f"{r['ndwi_mae']:9.4f} {r['ndwi_bias']:+10.4f} "
-              f"{r['ndwi_water_mae']:13.4f} {r['ndvi_land_mae']:14.4f}")
+        print(f"{a:12} {r['L1']:8.5f} {r['bp_corr_10m']:7.4f} {r['kid_rgb_mean']:8.4f} "
+              f"{r['kid_false_colour_mean']:8.4f} {r['ndvi_mae']:9.4f} "
+              f"{r['ndvi_bias']:+10.4f} {r['ndwi_mae']:9.4f} {r['ndwi_bias']:+10.4f}")
 
 
 if __name__ == "__main__":
