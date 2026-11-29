@@ -456,6 +456,90 @@ Scope and cost:
   plausibly affect GAN stability, which would make the finals test a different method
   than the arms did.
 
+### Amendment, 2026-11-29: finals verdict (validation)
+
+Written after the nine finals finished and were scored on the **full validation split**
+(3,138 patches, epoch 50, `eval_kid_indices.py`, `compare_finals_val.py`). The test split
+has not been touched. All nine runs completed 50 epochs; the LR schedule was applied as
+registered; no pre-registered abort fired (A3-g3 M = 0.05-0.07, CI lower bound > 0 in
+every seed).
+
+**Verdict: L1-only is preferred over A3-g3.** This replaces the indicative verdict of
+2026-11-14: three seeds, full split, the primary fails in every seed.
+
+| role | metric | A3-g3 | L1-only | paired diff, 95% t-CI (n=3) | |
+|---|---|---|---|---|---|
+| primary | band-pass corr, native 10 m | 0.1489 +- 0.0017 | **0.1844 +- 0.0051** | -19.3% [-26.7, -11.8] | FAIL 3/3 |
+| guard | L1 | 0.07601 | 0.07263 | +4.7% [+1.3, +8.0] | pass, limit 0.07626 |
+| guard | NDVI MAE | 0.13964 | 0.13396 | +4.2% [+1.5, +7.0] | pass, limit 0.14065 |
+| guard | NDWI MAE | 0.11811 | 0.11232 | +5.1% [+3.6, +6.7] | fail, limit 0.11794 |
+
+All three guards sit at the 5% tolerance; their intervals straddle it. They are reported
+as "at the tolerance edge", not as clean passes or failures. The primary decides.
+
+**Perception side (reported, no verdict).** A3-g3 is more Sentinel-2-like on KID: true
+colour 0.1002 vs 0.1240 (-19.3%, 3/3 seeds), false colour 0.0751 vs 0.1077 (-30.3%,
+3/3 seeds). **A3 (lambda 1) is no better than L1-only on KID** (-0.3% and +4.8%) while
+being worse on the primary (-20.0%), so it is dominated on both axes. A3-g3 is the only
+adversarial configuration that buys anything on the perceptual side.
+
+**Water is the one class where the adversarial term helps.** Per ground-truth class:
+
+| class (val pixel share) | L1-only L1 | A3-g3 L1 | diff |
+|---|---|---|---|
+| water (9.1%) | 0.0755 | 0.0668 | -11.5%, CI includes 0, 3/3 seeds |
+| dense vegetation (38.8%) | 0.0614 | 0.0660 | +7.5% |
+| sparse vegetation (32.5%) | 0.0635 | 0.0685 | +7.9% |
+| bare / urban (19.5%) | 0.1089 | 0.1127 | +3.5%, CI includes 0 |
+
+NDWI MAE over water agrees: 0.2396 vs 0.2735 (-12.4%, CI upper bound -0.0001). L1-only
+under-predicts water strongly (NDWI bias over water -0.164 vs -0.116). Suggestive, not
+established: the intervals are wide and val has only three water-dominated scenes.
+
+**Corrections to the 20-epoch, single-seed findings.**
+
+1. *The lambda ladder within lambda > 0 does not replicate.* A3 and A3-g3 are
+   indistinguishable on the primary (0.1475 vs 0.1489). What holds is lambda 0 versus
+   lambda > 0. The r = -0.93 dose-response is a 20-epoch single-seed observation.
+2. *Absolute band-pass energy ratios are estimator-dependent.* The ratio is a mean of
+   per-patch ratios and is pulled up by low-texture patches. The 128-patch probe gives
+   0.51 / 1.01 / 1.05 for L1-only / A3 / A3-g3; the full split gives 0.66 / 1.26 / 1.31.
+   The **relative** statement is stable - the adversarial arms carry about twice
+   L1-only's band-pass energy on both estimators - but whether any arm exceeds the
+   target spectrum cannot be claimed from this metric. "Over-generation" is withdrawn as
+   an absolute claim.
+3. *The index guards narrowed with training.* At 20 epochs A3-g3 was +11.7% (NDVI) and
+   +8.6% (NDWI); at 50 epochs +4.2% and +5.1%.
+
+**What replicates.** The primary gap (-18.7% at 20 epochs, -19.3% here); the 10-30 m
+penalty (-51% then, -60% here); the decomposition into more correct and more wrong
+band-pass structure (both +66-100%, 3/3 seeds); KID favouring A3-g3.
+
+**Probe vs full split.** Per-run band-pass correlation agrees at r = +0.953 across the
+nine runs; the probe understated L1-only's lead (-13.8% vs -19.3%). Full-split figures
+are the reported ones.
+
+**Validation plateau.** About 85% of the achievable val-L1 improvement happens in
+epoch 1. Val L1 is flat from roughly epoch 20 (best epochs 11-48, epoch 50 within 0.7-1.2%
+of each run's best) while train L1 falls to 0.047-0.050. The full-split recomputation
+reproduces `history.csv` val L1 to five decimals, so this is not a validation-loop
+artefact. All nine runs converge to 0.072-0.077 regardless of configuration, which points
+to a ceiling set by the data - information SAR does not carry, and only 192 training
+scenes - rather than by the model or the schedule.
+
+**Split composition.** Scenes are disjoint across splits (0 shared) and seasons are
+balanced, but val and test are greener and less bare than train (dense vegetation
+25 / 39 / 35%, bare-urban 32 / 20 / 20% for train / val / test; `split_composition.py`).
+Bare-urban is the hardest class for every arm. Reweighting val per-class L1 to the
+training mix raises it by about 8% for every arm (L1-only 0.0726 -> 0.0788, A3-g3
+0.0760 -> 0.0820), so absolute val and test errors are somewhat optimistic; the ranking
+is unchanged. Test has only one water-dominated scene. Not re-split, since that would
+invalidate every comparison; recorded as a limitation.
+
+**Next and last.** The nine finals are scored on the test split once, with
+`FINALS=1 SPLIT=test python eval_kid_indices.py`, which refuses to overwrite an existing
+test result. No decision depends on the test numbers.
+
 
 **Known untested factor.** The 100-epoch reference run ended at a +81% train/val gap
 with val L1 flat from epoch 20. Augmentation is the one intervention never tried in this
