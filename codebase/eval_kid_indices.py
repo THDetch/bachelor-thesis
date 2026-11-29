@@ -67,6 +67,10 @@ B = {"B2": 1, "B3": 2, "B4": 3, "B8": 7}
 INDEX_DN_FLOOR = 100.0
 WATER_NDWI = 0.0
 
+# Same thresholds as split_composition.py; val/test are greener and less bare than train,
+# so L1 is also reported per ground-truth class.
+COVER_CLASSES = ("water", "dense_veg", "sparse_veg", "bare_urban")
+
 
 def to_dn(x, clip, idx):
     lo, hi = clip[idx + 1]
@@ -151,6 +155,8 @@ def main():
         masked_px = 0.0
         total_px = 0.0
         l1_sum, l1_n = 0.0, 0
+        cls_sum = {c: 0.0 for c in COVER_CLASSES}
+        cls_n = {c: 0 for c in COVER_CLASSES}
         bp_c, bp_r, hf_c, hf_r = [], [], [], []
         native = [b for b in NATIVE_10M_BANDS if b < c_out]
 
@@ -187,6 +193,15 @@ def main():
                 r_ndvi, r_ndwi = indices(r_dn)
                 f_ndvi, f_ndwi = indices(f_dn)
 
+                px_err = (fake_B - real_B).abs().mean(-1)
+                is_water = r_ndwi > WATER_NDWI
+                for c, m in (("water", is_water),
+                             ("dense_veg", ~is_water & (r_ndvi > 0.5)),
+                             ("sparse_veg", ~is_water & (r_ndvi > 0.2) & (r_ndvi <= 0.5)),
+                             ("bare_urban", ~is_water & (r_ndvi <= 0.2))):
+                    cls_sum[c] += float(px_err[m].sum())
+                    cls_n[c] += int(m.sum())
+
                 nir, red, green = (r_dn[..., B["B8"]], r_dn[..., B["B4"]],
                                    r_dn[..., B["B3"]])
                 valid = ((nir + red) >= INDEX_DN_FLOOR) & \
@@ -221,6 +236,10 @@ def main():
         for name, a in acc.items():
             row[f"{name}_mae"] = a["ae"] / max(a["n"], 1.0)
             row[f"{name}_bias"] = a["err"] / max(a["n"], 1.0)
+        total = max(sum(cls_n.values()), 1)
+        for c in COVER_CLASSES:
+            row[f"L1_{c}"] = cls_sum[c] / max(cls_n[c], 1)
+            row[f"frac_{c}"] = cls_n[c] / total
 
         with open(out_path, "w") as f:
             json.dump(row, f, indent=2)
@@ -242,6 +261,14 @@ def main():
         print(f"{a:12} {r['L1']:8.5f} {r['bp_corr_10m']:7.4f} {r['kid_rgb_mean']:8.4f} "
               f"{r['kid_false_colour_mean']:8.4f} {r['ndvi_mae']:9.4f} "
               f"{r['ndvi_bias']:+10.4f} {r['ndwi_mae']:9.4f} {r['ndwi_bias']:+10.4f}")
+
+    print(f"\n{'run':12}" + "".join(f"{'L1 ' + c:>16}" for c in COVER_CLASSES))
+    for a in results:
+        r = results[a]
+        print(f"{a:12}" + "".join(f"{r['L1_' + c]:16.5f}" for c in COVER_CLASSES))
+    r = next(iter(results.values()))
+    print(f"{'pixel share':12}" + "".join(f"{100 * r['frac_' + c]:15.1f}%"
+                                          for c in COVER_CLASSES))
 
 
 if __name__ == "__main__":
