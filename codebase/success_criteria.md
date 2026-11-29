@@ -540,6 +540,31 @@ invalidate every comparison; recorded as a limitation.
 `FINALS=1 SPLIT=test python eval_kid_indices.py`, which refuses to overwrite an existing
 test result. No decision depends on the test numbers.
 
+### Amendment, 2026-11-29 (second): diagnostic test re-run
+
+Written **before** the re-run. The test split was scored once as registered; the verdict
+replicated (primary -24.5%, 3/3 seeds). A no-skill baseline (`baselines.py`: per-band
+training median, globally and per season) then showed that pixel-level skill collapses
+on test: L1 skill vs the per-season baseline is +0.22 / +0.18 on val but +0.02 / -0.01 on
+test for L1-only / A3-g3, while NDVI and NDWI skill stay clearly positive (+0.20 to
++0.27 on test).
+
+Two explanations are tested, both purely descriptive:
+
+1. **Atmospheric bands dilute L1.** B1, B9 and B10 describe aerosol, water vapour and
+   cirrus, not the surface SAR observes. L1 is now also reported over the ten surface
+   bands (`L1_land_bands`) and per band.
+2. **A few unusual test scenes dominate.** The baseline's own error on NDWI > 0 pixels is
+   0.34 on test against 0.19 on val, consistent with bright snow or ice being counted as
+   "water" by the NDWI proxy. `scene_diagnostics.py` reports per-scene skill and the
+   mean visible brightness of NDWI > 0 pixels per scene, and pooled skill with the worst
+   scenes and any bright-"water" scenes removed.
+
+The re-run uses `FORCE=1` to regenerate the test outputs with these extra fields. It
+recomputes the same models on the same patches; no model, threshold or selection is
+changed, and the registered verdict is not revisited. Any scene exclusion is reported as
+a sensitivity analysis alongside the full-split figure, never in place of it.
+
 
 **Known untested factor.** The 100-epoch reference run ended at a +81% train/val gap
 with val L1 flat from epoch 20. Augmentation is the one intervention never tried in this

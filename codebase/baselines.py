@@ -22,6 +22,8 @@ DATA_DIR = "dataset_all_seasons_scenesplit"
 SPLITS = ("val", "test")
 SEASONS = ("spring", "summer", "fall", "winter")
 B3, B4, B8 = 2, 3, 7
+# Same as arm_probe.LAND_BANDS; B1, B9, B10 are atmospheric.
+LAND_BANDS = [1, 2, 3, 4, 5, 6, 7, 8, 11, 12]
 INDEX_DN_FLOOR = 100.0   # same as eval_kid_indices.py
 WATER_NDWI = 0.0
 COVER_CLASSES = ("water", "dense_veg", "sparse_veg", "bare_urban")
@@ -88,6 +90,8 @@ def score_baseline(split, pred_for_season, lo, hi):
     y = np.load(os.path.join(DATA_DIR, f"y_{split}.npy"), mmap_mode="r")
     seas = patch_seasons(split)
     l1_sum, l1_n = 0.0, 0
+    band_sum = np.zeros(13)
+    pp_l1, pp_l1_land, pp_ndvi = [], [], []
     cls_sum = {c: 0.0 for c in COVER_CLASSES}
     cls_n = {c: 0 for c in COVER_CLASSES}
     acc = {k: [0.0, 0.0, 0] for k in ("ndvi", "ndwi", "ndvi_water", "ndwi_water",
@@ -101,6 +105,9 @@ def score_baseline(split, pred_for_season, lo, hi):
         err = np.abs(blk - pred)
         l1_sum += float(err.sum())
         l1_n += err.size
+        band_sum += err.sum((0, 1, 2), dtype=np.float64)
+        pp_l1.append(err.mean((1, 2, 3)))
+        pp_l1_land.append(err[..., LAND_BANDS].mean((1, 2, 3)))
         px_err = err.mean(-1)
 
         r_ndvi, r_ndwi, valid = indices(to_dn(blk, lo, hi))
@@ -116,6 +123,8 @@ def score_baseline(split, pred_for_season, lo, hi):
 
         water = valid & is_water
         land = valid & ~is_water
+        d_ndvi = np.abs(np.broadcast_to(p_ndvi, r_ndvi.shape) - r_ndvi) * valid
+        pp_ndvi.append(d_ndvi.sum((1, 2)) / np.maximum(valid.sum((1, 2)), 1))
         for name, f, r in (("ndvi", p_ndvi, r_ndvi), ("ndwi", p_ndwi, r_ndwi)):
             d = np.broadcast_to(f, r.shape) - r
             for suffix, m in (("", valid), ("_water", water), ("_land", land)):
@@ -124,13 +133,17 @@ def score_baseline(split, pred_for_season, lo, hi):
                 a[1] += float(d[m].sum())
                 a[2] += int(m.sum())
 
-    out = {"L1": l1_sum / l1_n, "bp_corr_10m": 0.0}
+    pp = {"l1": np.concatenate(pp_l1), "l1_land": np.concatenate(pp_l1_land),
+          "ndvi_mae": np.concatenate(pp_ndvi)}
+    out = {"L1": l1_sum / l1_n, "bp_corr_10m": 0.0,
+           "L1_land_bands": float(pp["l1_land"].mean()),
+           "L1_band": (band_sum / (len(y) * y.shape[1] * y.shape[2])).tolist()}
     for c in COVER_CLASSES:
         out[f"L1_{c}"] = cls_sum[c] / max(cls_n[c], 1)
     for k, (ae, err, n) in acc.items():
         out[f"{k}_mae"] = ae / max(n, 1)
         out[f"{k}_bias"] = err / max(n, 1)
-    return out
+    return out, pp
 
 
 def finals_means(split):
@@ -182,17 +195,19 @@ def main():
                   f"{d['p50']:7.3f} {d['p90']:7.3f}")
 
     for sp in SPLITS:
-        result["baselines"][sp] = {
-            "constant": score_baseline(sp, {s: med_all for s in SEASONS}, lo, hi),
-            "per_season": score_baseline(sp, med_season, lo, hi),
-        }
+        const, pp_c = score_baseline(sp, {s: med_all for s in SEASONS}, lo, hi)
+        seas, pp_s = score_baseline(sp, med_season, lo, hi)
+        result["baselines"][sp] = {"constant": const, "per_season": seas}
+        np.savez(os.path.join(DATA_DIR, f"baseline_per_patch_{sp}.npz"),
+                 **{f"constant_{k}": v for k, v in pp_c.items()},
+                 **{f"per_season_{k}": v for k, v in pp_s.items()})
 
     out_path = os.path.join(DATA_DIR, "baselines.json")
     with open(out_path, "w") as f:
         json.dump(result, f, indent=2)
 
-    keys = ["L1", "bp_corr_10m", "ndvi_mae", "ndvi_bias", "ndwi_mae", "ndwi_bias",
-            "ndvi_land_mae", "ndwi_water_mae"] + [f"L1_{c}" for c in COVER_CLASSES]
+    keys = ["L1", "L1_land_bands", "bp_corr_10m", "ndvi_mae", "ndvi_bias", "ndwi_mae",
+            "ndwi_bias", "ndvi_land_mae", "ndwi_water_mae"] + [f"L1_{c}" for c in COVER_CLASSES]
     for sp in SPLITS:
         fin = finals_means(sp)
         cols = ["constant", "per_season"] + list(fin)
@@ -205,9 +220,9 @@ def main():
                                       for v in vals))
         if fin:
             print(f"\n  skill vs per-season baseline (1 - model / baseline; 0 = no skill)")
-            for k in ("L1", "ndvi_mae", "ndwi_mae"):
+            for k in ("L1", "L1_land_bands", "ndvi_mae", "ndwi_mae"):
                 base = result["baselines"][sp]["per_season"][k]
-                print(f"    {k:10}" + "".join(
+                print(f"    {k:14}" + "".join(
                     f"  {a} {1 - fin[a][k] / base:+.2f}" for a in fin if k in fin[a]))
 
     print(f"\nwrote {out_path}")

@@ -26,7 +26,7 @@ if gan_repo_path.is_dir():
 
 from mymodels.cp2pwrapper import Pix2PixWrapper
 from arm_probe import (_blur, _corr, BP_SIGMA_LO, BP_SIGMA_HI, HF_SIGMA,
-                       NATIVE_10M_BANDS)
+                       NATIVE_10M_BANDS, LAND_BANDS)
 
 DATA_DIR = "dataset_all_seasons_scenesplit"
 SPLIT = os.environ.get("SPLIT", "val")
@@ -161,6 +161,10 @@ def main():
         spread = {k: dict(f1=0.0, f2=0.0, r1=0.0, r2=0.0, n=0) for k in ("ndvi", "ndwi")}
         bp_c, bp_r, hf_c, hf_r = [], [], [], []
         native = [b for b in NATIVE_10M_BANDS if b < c_out]
+        # B1, B9, B10 describe the atmosphere, not the surface SAR sees; scored separately.
+        land_b = [b for b in LAND_BANDS if b < c_out]
+        band_sum = np.zeros(c_out)
+        pp_l1, pp_l1_land, pp_ndvi = [], [], []
 
         with torch.no_grad():
             for s in range(0, n, BATCH):
@@ -169,8 +173,12 @@ def main():
                 real_B = torch.from_numpy(np.ascontiguousarray(Y[sl])).to(device)
                 fake_B = netG(real_A)
 
-                l1_sum += float((fake_B - real_B).abs().sum())
+                abs_err = (fake_B - real_B).abs()
+                l1_sum += float(abs_err.sum())
                 l1_n += fake_B.numel()
+                band_sum += abs_err.sum((0, 1, 2)).double().cpu().numpy()
+                pp_l1.append(abs_err.mean((1, 2, 3)).cpu().numpy())
+                pp_l1_land.append(abs_err[..., land_b].mean((1, 2, 3)).cpu().numpy())
 
                 f_bp = _blur(fake_B, BP_SIGMA_LO) - _blur(fake_B, BP_SIGMA_HI)
                 r_bp = _blur(real_B, BP_SIGMA_LO) - _blur(real_B, BP_SIGMA_HI)
@@ -213,6 +221,10 @@ def main():
                 masked_px += float((~valid).sum())
                 total_px += float(valid.numel())
 
+                vf = valid.float()
+                pp_ndvi.append(((f_ndvi - r_ndvi).abs() * vf).sum((1, 2)).div(
+                    vf.sum((1, 2)).clamp(min=1)).cpu().numpy())
+
                 for name, f, r in (("ndvi", f_ndvi, r_ndvi), ("ndwi", f_ndwi, r_ndwi)):
                     fv, rv = f[valid].double(), r[valid].double()
                     sp = spread[name]
@@ -234,6 +246,8 @@ def main():
                "stretch_dn": {k: list(v) for k, v in stretch.items()},
                "masked_fraction": masked_px / max(total_px, 1.0),
                "L1": l1_sum / max(l1_n, 1),
+               "L1_land_bands": float(np.concatenate(pp_l1_land).mean()),
+               "L1_band": (band_sum / (n * h * h)).tolist(),
                "bp_corr_10m": float(np.concatenate(bp_c).mean()),
                "bp_ratio_10m": float(np.concatenate(bp_r).mean()),
                "hf_corr_10m": float(np.concatenate(hf_c).mean()),
@@ -260,6 +274,9 @@ def main():
 
         with open(out_path, "w") as f:
             json.dump(row, f, indent=2)
+        np.savez(os.path.join(save_dir, f"per_patch_{SPLIT}.npz"),
+                 l1=np.concatenate(pp_l1), l1_land=np.concatenate(pp_l1_land),
+                 ndvi_mae=np.concatenate(pp_ndvi))
         results[arm] = row
 
         print(f"{arm:12} L1 {row['L1']:.5f}  BPcorr10m {row['bp_corr_10m']:.4f}  "
