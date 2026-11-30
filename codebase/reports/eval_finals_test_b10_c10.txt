@@ -1,0 +1,55 @@
+stretch B2: 741 - 2095 DN  (train p2-p98)
+stretch B3: 528 - 2455 DN  (train p2-p98)
+stretch B4: 306 - 3427 DN  (train p2-p98)
+stretch B8: 186 - 4201 DN  (train p2-p98)
+[BANDS] layout (10): B2, B3, B4, B5, B6, B7, B8, B8A, B11, B12
+[BANDS] source channels on disk: [1, 2, 3, 4, 5, 6, 7, 8, 11, 12]
+[BANDS] RGB ('B4', 'B3', 'B2') -> [2, 1, 0]
+[BANDS] native 10 m ('B2', 'B3', 'B4', 'B8') -> [0, 1, 2, 6]
+[BANDS] surface 10 -> [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+[BANDS] NDVI/NDWI B3, B4, B8 -> [1, 2, 6]
+[EVAL] scored on 10 bands: B2, B3, B4, B5, B6, B7, B8, B8A, B11, B12
+[EVAL] KID/NDVI/NDWI {'B2': 0, 'B3': 1, 'B4': 2, 'B8': 6}, native 10 m [0, 1, 2, 6], surface [0, 1, 2, 3, 4, 5, 6, 7, 8, 9]
+test split: 3165 patches, 2 -> 10 channels, 256px
+
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+L1-only_s42_b10 L1 0.11846  BPcorr10m 0.2134  KID rgb 0.1502+-0.0037  false 0.1226+-0.0045  NDVI mae 0.1688 bias +0.0303  NDWI mae 0.1236 bias -0.0310
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+L1-only_s43_b10 L1 0.11794  BPcorr10m 0.2117  KID rgb 0.1494+-0.0037  false 0.1139+-0.0044  NDVI mae 0.1670 bias +0.0277  NDWI mae 0.1224 bias -0.0263
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+L1-only_s44_b10 L1 0.11725  BPcorr10m 0.2170  KID rgb 0.1433+-0.0034  false 0.1101+-0.0042  NDVI mae 0.1689 bias +0.0421  NDWI mae 0.1230 bias -0.0379
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+A3-g3_s42_b10 L1 0.12140  BPcorr10m 0.1565  KID rgb 0.1433+-0.0037  false 0.1059+-0.0041  NDVI mae 0.1721 bias +0.0214  NDWI mae 0.1279 bias -0.0192
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+A3-g3_s43_b10 L1 0.12188  BPcorr10m 0.1592  KID rgb 0.1627+-0.0037  false 0.0966+-0.0034  NDVI mae 0.1728 bias +0.0227  NDWI mae 0.1288 bias -0.0190
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+A3-g3_s44_b10 L1 0.12257  BPcorr10m 0.1640  KID rgb 0.1414+-0.0030  false 0.0921+-0.0030  NDVI mae 0.1747 bias +0.0241  NDWI mae 0.1291 bias -0.0232
+
+run                L1  BPcorr  KID rgb   KID fc  NDVI mae  NDVI bias  NDWI mae  NDWI bias
+L1-only_s42_b10  0.11846  0.2134   0.1502   0.1226    0.1688    +0.0303    0.1236    -0.0310
+L1-only_s43_b10  0.11794  0.2117   0.1494   0.1139    0.1670    +0.0277    0.1224    -0.0263
+L1-only_s44_b10  0.11725  0.2170   0.1433   0.1101    0.1689    +0.0421    0.1230    -0.0379
+A3-g3_s42_b10  0.12140  0.1565   0.1433   0.1059    0.1721    +0.0214    0.1279    -0.0192
+A3-g3_s43_b10  0.12188  0.1592   0.1627   0.0966    0.1728    +0.0227    0.1288    -0.0190
+A3-g3_s44_b10  0.12257  0.1640   0.1414   0.0921    0.1747    +0.0241    0.1291    -0.0232
+
+run                 L1 water    L1 dense_veg   L1 sparse_veg   L1 bare_urban
+L1-only_s42_b10         0.37402         0.08006         0.08088         0.16422
+L1-only_s43_b10         0.37240         0.07923         0.07998         0.16537
+L1-only_s44_b10         0.36882         0.07540         0.08141         0.16729
+A3-g3_s42_b10         0.37356         0.08320         0.08405         0.16762
+A3-g3_s43_b10         0.37175         0.08321         0.08555         0.16782
+A3-g3_s44_b10         0.36790         0.08177         0.08792         0.17075
+pixel share             7.3%           35.1%           38.0%           19.7%
