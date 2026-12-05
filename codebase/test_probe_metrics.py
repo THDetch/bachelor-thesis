@@ -7,11 +7,24 @@ Runs the exact functions the probe and evaluator use. Needs torch, so run it rem
 
 import torch
 
-from arm_probe import _blur, _corr, BP_SIGMA_HI, BP_SIGMA_LO
+from arm_probe import _blur, _corr, BP_SIGMA_HI, BP_SIGMA_LO, HF_SIGMA
+from report_log import save_output
 
 
 def bandpass(x):
     return _blur(x, BP_SIGMA_LO) - _blur(x, BP_SIGMA_HI)
+
+
+def highpass(x):
+    return x - _blur(x, HF_SIGMA)
+
+
+def gain(filt, period):
+    """Fraction of a stripe pattern's amplitude the filter keeps, measured away from the borders."""
+    w = torch.arange(256, dtype=torch.float32)
+    x = torch.cos(2 * torch.pi * w / period).repeat(256, 1).view(1, 256, 256, 1)
+    c = slice(64, 192)
+    return (filt(x)[:, c, c].std() / x[:, c, c].std()).item()
 
 
 def metrics(pred, real):
@@ -28,8 +41,9 @@ def check(name, got, want, tol):
 
 
 def main():
+    save_output("test_probe_metrics")
     torch.manual_seed(0)
-    # Smooth random fields with real 20-80 m structure, NHWC like the data.
+    # Smooth random fields with energy in the band-pass range, NHWC like the data.
     real = _blur(torch.randn(16, 256, 256, 4), 3.0)
     noise = _blur(torch.randn(16, 256, 256, 4), 3.0)
     ok = True
@@ -60,6 +74,14 @@ def main():
     # A blur removes band-pass energy but keeps what is left aligned.
     c, q = metrics(_blur(real, 4.0), real)
     print(f"  INFO  blurred copy: corr {c:+.3f} (stays high), ratio {q:.3f} (drops below 1)")
+
+    # Which scales the filters see: stripes with a repeat distance of P pixels (P x 10 m).
+    # Expected gains computed independently in numpy from the same truncated kernels.
+    ok &= check("band-pass gain, stripes every 40 m", gain(bandpass, 4), 0.007, 0.005)
+    ok &= check("band-pass gain, stripes every 200 m (peak)", gain(bandpass, 20), 0.779, 0.005)
+    ok &= check("band-pass gain, stripes every 1000 m", gain(bandpass, 100), 0.109, 0.005)
+    ok &= check("high-pass gain, stripes every 30 m", gain(highpass, 3), 0.888, 0.005)
+    ok &= check("high-pass gain, stripes every 200 m", gain(highpass, 20), 0.048, 0.005)
 
     print("\nALL PASS" if ok else "\nSOME CHECKS FAILED")
 

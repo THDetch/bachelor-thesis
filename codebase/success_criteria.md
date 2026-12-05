@@ -702,6 +702,53 @@ between `train_sample` (0) and `val` (1), per seed:
 
 None of these sets is used for any selection; the finals verdict is not revisited.
 
+**Result** (`reports/compare_holdout.txt`). 117,312 unused patches exist in the training
+scenes. SEN12MS patches overlap their neighbours by up to 50%: the overlap set averages
+41% shared area with its nearest training patch.
+
+| set | L1-only L1 | skill vs per-season baseline |
+|---|---|---|
+| `train_sample` (seen) | 0.0429 | +0.58 |
+| `holdout_overlap` | 0.0624 | +0.37 |
+| `holdout_disjoint` | 0.0729 | +0.29 |
+| `val` | 0.0726 | +0.22 |
+| `test` | 0.1027 | +0.02 |
+
+*Registered reading: the gap is not mostly scene novelty.* `holdout_disjoint` sits at
+0.95-1.01 between seen patches and val on L1, for all three arms and every seed. On the
+difficulty-adjusted skill scale it sits at about 0.8. New patches of training scenes - same
+acquisition, season and atmosphere - are nearly as hard as unseen scenes. The fall in
+training L1 after the first epochs is memorisation of individual patches, which does not
+transfer even to non-overlapping neighbours in the same scene.
+
+*Corrections.* This supersedes two earlier statements. (1) The 2026-11-29 "Validation
+plateau" paragraph attributed the ceiling partly to "only 192 training scenes"; scene count
+accounts for at most about a fifth of the gap. (2) Augmentation was argued not to help
+because it adds no new scenes; since the excess is patch-level memorisation, augmentation
+and regularisation are plausible levers after all. The generator is unregularised: no
+dropout (`use_dropout=False`), no weight decay, no augmentation.
+
+*No sign of a pipeline fault.* Eval-mode L1 on seen patches (0.043) matches the train-mode
+training loss (0.047-0.050), so BatchNorm and evaluation behave; the independent same-scene
+holdout agrees with val; every unseen set shows positive skill except test, whose shortfall
+was traced to specific scenes.
+
+*Structure ceiling on seen data.* Band-pass correlation is only 0.27 even on training
+patches. Mid-scale structure is not reproduced even where the model can memorise, so its
+absence on unseen data is not a generalisation failure.
+
+*Random-split inflation.* Within the same 192 scenes, overlapping patches score 14% lower
+L1 than disjoint ones (skill +0.37 vs +0.29). Against val, a patch-level split would report
+14-17% lower L1 and 34% higher band-pass correlation. Results on SEN12MS from patch-level
+splits are therefore optimistic by roughly that margin.
+
+*Verdict.* L1-only leads A3 and A3-g3 on L1, band-pass correlation and NDVI/NDWI in every
+set, including seen patches.
+
+Per the registered reading, the next step is to test whether the patch-level memorisation
+can be reduced in a way that lowers held-out error - not merely training error - before any
+claim about data limits is made.
+
 
 **Known untested factor.** The 100-epoch reference run ended at a +81% train/val gap
 with val L1 flat from epoch 20. Augmentation is the one intervention never tried in this
@@ -713,6 +760,23 @@ sqrt(C2) = 300 DN against a typical local std near 100 DN, so 86-100% of SSIM wi
 have their contrast and structure terms saturated to 1. Reported SSIM is close to a
 luminance-only metric. Per-band-standardized SSIM and per-band-range PSNR columns are
 added alongside the fixed-range ones rather than replacing them.
+
+### Amendment, 2026-12-05 (second): which scales the structure metrics measure (label correction)
+
+The band-pass metric was labelled "20-80 m" and the high-pass "10-30 m". Those are the
+blur widths (sigma 2 and 8 px; sigma 1 px), not the size of the structures scored.
+Response to stripe patterns, same truncated kernels as `arm_probe.py` (numpy):
+
+| filter | keeps at least half the amplitude | peak |
+|---|---|---|
+| band-pass, DoG sigma 2-8 | repeat distance 92-476 m | 208 m (gain 0.78) |
+| high-pass, sigma 1 | repeat distance below 53 m | - |
+
+In object terms the band-pass scores features roughly 50-250 m wide (fields, blocks,
+river reaches); the high-pass scores 1-3 px texture. All numbers and verdicts stand; only
+the labels change. Read "20-80 m" and "10-30 m" earlier in this file and in
+`findings_arms_summary.md` this way. `test_probe_metrics.py` checks the response on the
+torch implementation.
 
 ## Early abort
 
