@@ -1,0 +1,46 @@
+[BANDS] layout (13): B1, B2, B3, B4, B5, B6, B7, B8, B8A, B9, B10, B11, B12
+[BANDS] source channels on disk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+[BANDS] RGB ('B4', 'B3', 'B2') -> [3, 2, 1]
+[BANDS] native 10 m ('B2', 'B3', 'B4', 'B8') -> [1, 2, 3, 7]
+[BANDS] surface 10 -> [1, 2, 3, 4, 5, 6, 7, 8, 11, 12]
+[BANDS] NDVI/NDWI B3, B4, B8 -> [2, 3, 7]
+[BLOCK A] val: 3138 of 3138 patches, 30 scenes, device cuda:0, batch 16
+[BLOCK A] rings 16 from 2200 m to 23 m; passband rings [6, 7, 8, 9, 10]
+[TARGETS] per-season median NDVI / NDWI of training pixels: spring +0.416 / -0.382, summer +0.259 / -0.318, fall +0.245 / -0.261, winter +0.165 / -0.234
+[TARGETS] wrote dataset_all_seasons_scenesplit/block_a_targets_val.npz
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+L1-only_s42  L1 0.07276  bp_corr_10m 0.1839  shuffled bp_corr -0.0000  (59 s)  -> trained_arm_L1-only_s42/pix2pix/block_a_val.npz
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+L1-only_s43  L1 0.07276  bp_corr_10m 0.1898  shuffled bp_corr -0.0001  (60 s)  -> trained_arm_L1-only_s43/pix2pix/block_a_val.npz
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+L1-only_s44  L1 0.07236  bp_corr_10m 0.1796  shuffled bp_corr -0.0003  (61 s)  -> trained_arm_L1-only_s44/pix2pix/block_a_val.npz
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+A3_s42       L1 0.07511  bp_corr_10m 0.1381  shuffled bp_corr -0.0005  (61 s)  -> trained_arm_A3_s42/pix2pix/block_a_val.npz
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+A3_s43       L1 0.07436  bp_corr_10m 0.1564  shuffled bp_corr -0.0008  (61 s)  -> trained_arm_A3_s43/pix2pix/block_a_val.npz
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+A3_s44       L1 0.07548  bp_corr_10m 0.1479  shuffled bp_corr -0.0004  (61 s)  -> trained_arm_A3_s44/pix2pix/block_a_val.npz
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+A3-g3_s42    L1 0.07515  bp_corr_10m 0.1509  shuffled bp_corr -0.0009  (61 s)  -> trained_arm_A3-g3_s42/pix2pix/block_a_val.npz
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+A3-g3_s43    L1 0.07712  bp_corr_10m 0.1479  shuffled bp_corr -0.0003  (61 s)  -> trained_arm_A3-g3_s43/pix2pix/block_a_val.npz
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+A3-g3_s44    L1 0.07576  bp_corr_10m 0.1479  shuffled bp_corr -0.0002  (61 s)  -> trained_arm_A3-g3_s44/pix2pix/block_a_val.npz

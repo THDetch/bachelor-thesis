@@ -1,0 +1,165 @@
+
+################ val (SMOKE) ################
+  48 patches, 23 scenes, 9 runs
+=== 1. sanity: Block A reproduces kid_indices json (reading 1, tolerance 1e-4 rel) ===
+  skipped: smoke subset
+
+=== 2. metrics, seed means; paired difference vs L1-only (reading 2) ===
+  favours: arm the point estimate prefers; * = scene interval excludes zero
+  metric                           L1-only        A3     A3-g3  A3-g3 diff     rel                seed CI               scene CI  scenes favours
+  L1, 13 bands                      0.0875    0.0915    0.0936     +0.0060   +6.9%  [+0.0030, +0.0091]  [+0.0009, +0.0114]  17/23  L1-only*
+  L1, 10 surface bands              0.1031    0.1076    0.1101     +0.0070   +6.8%  [+0.0039, +0.0101]  [+0.0008, +0.0135]  17/23  L1-only*
+  RMSE DN, 13 bands               505.1296  529.0121  541.3718    +36.2422   +7.2%  [+20.0627, +52.4216]  [+10.5901, +62.5261]  17/23  L1-only*
+  PSNR dB, MAX 10000               30.6451   29.9921   29.6126     -1.0325   -3.4%  [-1.2635, -0.8015]  [-1.4389, -0.6307]  19/23  L1-only*
+  PSNR dB, MAX band range          18.9146   18.2616   17.8821     -1.0325   -5.5%  [-1.2635, -0.8015]  [-1.4389, -0.6307]  19/23  L1-only*
+  SSIM, L 10000                     0.8228    0.7921    0.7815     -0.0413   -5.0%  [-0.0466, -0.0360]  [-0.0486, -0.0332]  22/23  L1-only*
+  SSIM c-s term, L 10000            0.8957    0.8677    0.8598     -0.0360   -4.0%  [-0.0389, -0.0331]  [-0.0419, -0.0296]  23/23  L1-only*
+  SSIM, L band range                0.6240    0.5495    0.5295     -0.0945  -15.1%  [-0.1012, -0.0878]  [-0.1097, -0.0786]  23/23  L1-only*
+  GMSD, 13 bands                    0.1813    0.1709    0.1735     -0.0078   -4.3%  [-0.0130, -0.0027]  [-0.0185, +0.0043]  15/23  A3-g3
+  SAM deg                          10.8738   11.8048   12.0555     +1.1817  +10.9%  [+0.7715, +1.5919]  [+0.6691, +1.7438]  19/23  L1-only*
+  LPIPS, RGB                        0.6380    0.6157    0.5879     -0.0502   -7.9%  [-0.1001, -0.0003]  [-0.0805, -0.0148]  18/23  A3-g3*
+  band-pass corr, 10 m              0.1938    0.1686    0.1676     -0.0261  -13.5%  [-0.0468, -0.0055]  [-0.0444, -0.0111]  17/23  L1-only*
+  band-pass ampl. ratio, 10 m       0.7294    1.3960    1.5485     +0.8191 +112.3%  [+0.5898, +1.0484]  [+0.3919, +1.6505]  23/23  -
+  high-pass corr, 10 m              0.0412    0.0204    0.0165     -0.0247  -59.9%  [-0.0384, -0.0110]  [-0.0357, -0.0154]  20/23  L1-only*
+  high-pass ampl. ratio, 10 m       0.1732    0.6416    0.8027     +0.6295 +363.6%  [+0.5541, +0.7049]  [+0.5185, +0.7625]  23/23  -
+  NDVI MAE                          0.1310    0.1439    0.1450     +0.0140  +10.7%  [+0.0047, +0.0233]  [+0.0080, +0.0193]  21/23  L1-only*
+  NDWI MAE                          0.1211    0.1328    0.1348     +0.0137  +11.4%  [+0.0086, +0.0189]  [+0.0072, +0.0194]  19/23  L1-only*
+  NDVI bias                         0.0406    0.0340    0.0300     -0.0107  -26.2%  [-0.0172, -0.0041]  [-0.0269, +0.0043]  13/23  -
+  NDWI bias                        -0.0390   -0.0268   -0.0236     +0.0154  -39.4%  [+0.0048, +0.0259]  [+0.0021, +0.0306]  16/23  -
+  NDWI MAE, water                   0.4567    0.4752    0.4592     +0.0025   +0.5%  [-0.0492, +0.0541]  [-0.0265, +0.0423]   2/15  L1-only
+  NDVI MAE, land                    0.1161    0.1284    0.1297     +0.0137  +11.8%  [+0.0028, +0.0245]  [+0.0072, +0.0193]  20/23  L1-only*
+  KID true colour (json)            0.1240    0.1236    0.1001     -0.0239  -19.3%  [-0.0334, -0.0144]  n/a (set-level metric)         A3-g3* (seed CI)
+  KID false colour (json)           0.1077    0.1128    0.0750     -0.0326  -30.3%  [-0.0686, +0.0033]  n/a (set-level metric)         A3-g3 (seed CI)
+
+=== 3. what each interval sees: width of seed / patch / scene intervals ===
+  quantity                                  seed     patch     scene  scene/patch
+  L1 level, L1-only                      0.00212   0.03303   0.04984  x1.5
+  L1: A3-g3 - L1-only                    0.00603   0.00878   0.01052  x1.2
+  band-pass corr: A3-g3 - L1-only        0.04132   0.03674   0.03333  x0.9
+  NDVI MAE: A3-g3 - L1-only              0.01859   0.01264   0.01133  x0.9
+
+=== 4. shuffled SAR: same targets, SAR from another scene of the same season ===
+  conditioning diagnostic (reading 4): 'insensitive' = shuffled score within 10% of the model's score. KID is unchanged by construction.
+  metric                           L1-only  shuffled     A3-g3  shuffled  reading
+  L1, 13 bands                      0.0875    0.1377    0.0936    0.1414  location-sensitive
+  L1, 10 surface bands              0.1031    0.1635    0.1101    0.1674  location-sensitive
+  RMSE DN, 13 bands               505.1296  767.3957  541.3718  791.9196  location-sensitive
+  PSNR dB, MAX 10000               30.6451   26.8467   29.6126   26.2357  location-sensitive
+  PSNR dB, MAX band range          18.9146   15.1162   17.8821   14.5052  location-sensitive
+  SSIM, L 10000                     0.8228    0.7254    0.7815    0.6875  location-sensitive
+  SSIM c-s term, L 10000            0.8957    0.8876    0.8598    0.8511  INSENSITIVE to location
+  SSIM, L band range                0.6240    0.5302    0.5295    0.4399  location-sensitive
+  GMSD, 13 bands                    0.1813    0.2027    0.1735    0.2136  location-sensitive
+  SAM deg                          10.8738   22.0244   12.0555   22.9493  location-sensitive
+  LPIPS, RGB                        0.6380    0.7611    0.5879    0.7322  location-sensitive
+  band-pass corr, 10 m              0.1938   -0.0037    0.1676   -0.0023  location-sensitive
+  band-pass ampl. ratio, 10 m       0.7294    1.0063    1.5485    1.8407  -
+  high-pass corr, 10 m              0.0412   -0.0011    0.0165    0.0005  location-sensitive
+  high-pass ampl. ratio, 10 m       0.1732    0.1877    0.8027    0.9148  -
+  NDVI MAE                          0.1310    0.3380    0.1450    0.3495  location-sensitive
+  NDWI MAE                          0.1211    0.2866    0.1348    0.2985  location-sensitive
+  NDVI bias                         0.0406    0.0439    0.0300    0.0370  -
+  NDWI bias                        -0.0390   -0.0109   -0.0236   -0.0003  -
+  NDWI MAE, water                   0.4567    0.7969    0.4592    0.7735  location-sensitive
+  NDVI MAE, land                    0.1161    0.3103    0.1297    0.3241  location-sensitive
+
+=== 5. scale-resolved structure, native 10 m bands, pooled (replaces the withdrawn decomposition) ===
+  per ring: power = prediction/target power; R = real coherency (location-sensitive);
+  unal = power of the prediction NOT explained by the target, relative to target power;
+  MSC = magnitude-squared coherence (shift-insensitive; registration diagnostic only)
+  ring  lambda m   L1-only power       R      unal    MSC        A3 power       R      unal    MSC     A3-g3 power       R      unal    MSC  shuf R
+    0       2200           0.335   0.671    0.1843  0.600          0.3559   0.636    0.2119  0.568          0.4269   0.641    0.2515  0.593  -0.023
+    1       1624           0.345   0.655    0.1969  0.569          0.3696   0.630    0.2227  0.556          0.4346   0.635    0.2595  0.584  -0.040
+    2       1199          0.3007   0.562    0.2057  0.430          0.3513   0.564    0.2397  0.441          0.4502   0.557    0.3108  0.444  -0.059
+    3        886          0.2274   0.501    0.1703  0.333           0.336   0.517     0.246  0.371          0.4884   0.530    0.3511  0.373   0.007
+    4        654          0.2045   0.444    0.1642  0.276          0.3193   0.453    0.2538  0.307          0.4929   0.463    0.3873  0.318   0.011
+    5        483          0.1718   0.416    0.1421  0.254          0.3109   0.397    0.2618  0.221          0.4651   0.419    0.3835  0.261  -0.022
+    6*       357           0.135   0.349    0.1185  0.177          0.3298   0.353    0.2888  0.173          0.4691   0.357    0.4095  0.183   0.001
+    7*       263          0.1126   0.285    0.1035  0.134          0.3666   0.299    0.3337  0.149          0.5004   0.281    0.4609  0.135  -0.007
+    8*       194         0.07483   0.217    0.0713  0.093          0.3525   0.190    0.3398  0.082          0.5033   0.190    0.4851  0.075   0.013
+    9*       144         0.05005   0.144   0.04901  0.049          0.3823   0.114    0.3773  0.051          0.5467   0.129    0.5376  0.053   0.003
+   10*       106         0.03151   0.115    0.0311  0.048          0.4508   0.063     0.449  0.036          0.5752   0.063    0.5729  0.042   0.004
+   11         78         0.01988   0.076   0.01977  0.036           0.513   0.033    0.5124  0.032          0.6613   0.029    0.6608  0.037  -0.003
+   12         58         0.01052   0.044    0.0105  0.028          0.4706   0.019    0.4704  0.030          0.6679   0.008    0.6679  0.033   0.000
+   13         43        0.004626   0.016  0.004624  0.027          0.2743   0.004    0.2743  0.030          0.4789  -0.002    0.4789  0.031  -0.001
+   14         32        0.003005   0.003  0.003005  0.024          0.1921   0.001    0.1921  0.029          0.3168  -0.000    0.3168  0.030  -0.002
+   15         23        0.001541  -0.001  0.001541  0.024         0.07108   0.002   0.07108  0.030          0.1244   0.001    0.1244  0.031   0.001
+  * = ring inside the band-pass passband 92-476 m
+
+  per ring, A3-g3 - L1-only with scene interval (reading 3: claim only if it excludes zero)
+  ring  lambda m       dR              scene CI      d unal                scene CI
+     0      2200   -0.030      [-0.071, +0.023]    +0.06721 [+0.03381, +0.147]*
+     1      1624   -0.021      [-0.063, +0.039]    +0.06267 [+0.02896, +0.1447]*
+     2      1199   -0.005      [-0.055, +0.072]      +0.105 [+0.05415, +0.1925]*
+     3       886   +0.029      [-0.053, +0.085]     +0.1807 [+0.09232, +0.328]*
+     4       654   +0.019      [-0.072, +0.072]     +0.2231 [+0.1269, +0.4454]*
+     5       483   +0.003      [-0.094, +0.063]     +0.2415 [+0.153, +0.4569]*
+     6       357   +0.007      [-0.094, +0.055]      +0.291 [+0.181, +0.5438]*
+     7       263   -0.004      [-0.075, +0.038]     +0.3574 [+0.2664, +0.5445]*
+     8       194   -0.027      [-0.093, +0.009]     +0.4138 [+0.3106, +0.6221]*
+     9       144   -0.015      [-0.079, +0.029]     +0.4886 [+0.3828, +0.6853]*
+    10       106   -0.052      [-0.086, -0.021]*    +0.5418 [+0.415, +0.749]*
+    11        78   -0.047      [-0.076, -0.020]*     +0.641 [+0.4693, +0.8988]*
+    12        58   -0.036      [-0.057, -0.017]*    +0.6574 [+0.4648, +0.9256]*
+    13        43   -0.018      [-0.033, -0.007]*    +0.4743 [+0.3318, +0.6788]*
+    14        32   -0.003      [-0.008, +0.001]     +0.3138 [+0.2132, +0.444]*
+    15        23   +0.002      [-0.003, +0.008]     +0.1229 [+0.08335, +0.1714]*
+
+  passband 92-476 m pooled (rings [6, 7, 8, 9, 10]):
+               power_ratio             R          beta aligned_share     unaligned
+  L1-only           0.0876        0.2509        0.0743        0.0629        0.0821
+  A3                0.3695        0.2184        0.1328        0.0477        0.3519
+  A3-g3             0.5120        0.2190        0.1567        0.0480        0.4875
+  A3-g3 - L1-only R          -0.0318 scene CI [-0.0970, +0.0051]
+  A3-g3 - L1-only unaligned  +0.4054 scene CI [+0.2980, +0.6101]  *
+
+=== 6. shift test (reading 5): correlation vs shift in px, -3..+3 ===
+  prediction vs target, band-pass, native bands
+  L1-only  x: +0.169 +0.184 +0.193 +0.197 +0.194 +0.185 +0.171   peak +0
+  L1-only  y: +0.163 +0.180 +0.192 +0.197 +0.195 +0.186 +0.172   peak +0
+  A3       x: +0.148 +0.161 +0.168 +0.169 +0.164 +0.154 +0.139   peak +0
+  A3       y: +0.138 +0.154 +0.165 +0.169 +0.167 +0.157 +0.142   peak +0
+  A3-g3    x: +0.147 +0.160 +0.168 +0.170 +0.165 +0.156 +0.142   peak +0
+  A3-g3    y: +0.140 +0.155 +0.166 +0.170 +0.166 +0.156 +0.139   peak +0
+  -> peak at zero shift for 3 of 3 arms
+  data level: gradient magnitude of smoothed SAR vs B8
+  VV x: +0.167 +0.186 +0.196 +0.192 +0.176 +0.153 +0.129   peak -1
+  VV y: +0.165 +0.183 +0.193 +0.192 +0.179 +0.158 +0.136   peak -1
+  VH x: +0.171 +0.190 +0.198 +0.194 +0.178 +0.156 +0.133   peak -1
+  VH y: +0.160 +0.180 +0.193 +0.194 +0.182 +0.162 +0.140   peak +0
+
+=== 7. no-skill baselines and skill (reading 6) ===
+  per-season median NDVI / NDWI used (spring, summer, fall, winter): +0.416/-0.382, +0.259/-0.318, +0.245/-0.261, +0.165/-0.234
+  quantity          median bands  median index   L1-only        A3     A3-g3
+  ndvi_all MAE            0.2276        0.2293    0.1310    0.1439    0.1450
+  ndwi_all MAE            0.1752        0.1809    0.1211    0.1328    0.1348
+  ndvi_land MAE           0.1905        0.2051    0.1161    0.1284    0.1297
+  ndwi_water MAE          0.7680        0.7124    0.4567    0.4752    0.4592
+
+  skill = 1 - model error / baseline error, scene interval
+  NDVI vs median index      L1-only +0.429 [+0.265, +0.571]  A3 +0.373 [+0.210, +0.511]  A3-g3 +0.367 [+0.190, +0.514]
+  NDWI vs median index      L1-only +0.331 [+0.170, +0.500]  A3 +0.266 [+0.109, +0.429]  A3-g3 +0.255 [+0.090, +0.413]
+  NDVI vs median bands      L1-only +0.424 [+0.257, +0.565]  A3 +0.368 [+0.207, +0.502]  A3-g3 +0.363 [+0.185, +0.509]
+  NDWI vs median bands      L1-only +0.309 [+0.146, +0.467]  A3 +0.242 [+0.092, +0.386]  A3-g3 +0.230 [+0.070, +0.370]
+  L1 vs per-season median   L1-only +0.167 [+0.004, +0.299]  A3 +0.129 [-0.030, +0.255]  A3-g3 +0.109 [-0.028, +0.224]
+
+=== 8. where the arms differ: strata (seed means) ===
+  SAR structure (VV band-pass std)   (L1o = L1-only, g3 = A3-g3)
+    stratum            patches scenes  bp corr L1o  bp corr g3 bp ratio L1o bp ratio g3 hf ratio L1o hf ratio g3       L1 L1o       L1 g3     d bp corr, scene CI
+    low  (< 0.077)          16     10       0.1391      0.1129       1.3830      2.9740       0.2675      0.9897       0.1010      0.1068      [-0.0746, +0.0140]
+    mid                     16     13       0.2093      0.1729       0.4396      0.9144       0.1355      0.7495       0.0705      0.0771      [-0.0657, -0.0102]
+    high (>= 0.106)         16      8       0.2329      0.2171       0.3657      0.7572       0.1164      0.6688       0.0912      0.0969      [-0.0510, +0.0142]
+  dominant cover class   (L1o = L1-only, g3 = A3-g3)
+    stratum            patches scenes  bp corr L1o  bp corr g3 bp ratio L1o bp ratio g3 hf ratio L1o hf ratio g3       L1 L1o       L1 g3     d bp corr, scene CI
+    water                    4      3       0.0293      0.0513       4.1318      8.9242       0.5670      1.7293       0.1739      0.1584      [-0.0762, +0.0781]
+    dense_veg               18     10       0.2195      0.1927       0.4449      0.9530       0.1345      0.7379       0.0639      0.0702      [-0.0558, -0.0008]
+    sparse_veg              14      8       0.2261      0.1864       0.5499      1.0975       0.1661      0.8923       0.0686      0.0740      [-0.0650, -0.0190]
+    bare_urban              12      4       0.1722      0.1470       0.2315      0.5093       0.1081      0.4864       0.1164      0.1300      [-0.0654, +0.0055]
+  season   (L1o = L1-only, g3 = A3-g3)
+    stratum            patches scenes  bp corr L1o  bp corr g3 bp ratio L1o bp ratio g3 hf ratio L1o hf ratio g3       L1 L1o       L1 g3     d bp corr, scene CI
+    spring                  12      6       0.2468      0.2263       0.3979      0.9331       0.1144      0.6985       0.0622      0.0688      [-0.0600, +0.0069]
+    summer                   9      6       0.2113      0.1616       0.5948      1.0774       0.1712      0.8604       0.0604      0.0678      [-0.0735, -0.0248]
+    fall                    17      8       0.2174      0.1971       1.3163      2.8046       0.2528      1.0124       0.1207      0.1205      [-0.0495, +0.0034]
+    winter                  10      3       0.0741      0.0525       0.2507      0.5756       0.1100      0.5192       0.0861      0.1008      [-0.0830, +0.0094]
+
+  wrote reports/block_a_summary_val_smoke.json

@@ -1,0 +1,44 @@
+=== 1. S1/S2 grids ===
+  32000 pairs; band counts (S1, S2): {(2, 13): 32000}
+  nodata values: S1 ['None'], S2 ['None']
+  crs mismatches: 0
+  transform mismatches: 0
+  shape mismatches: 0
+
+=== 2. footprints: do scenes of different splits cover the same ground? ===
+  252 scenes; scene boxes in lon/lat
+  scene pairs whose lon/lat boxes intersect: 10
+  scene pairs sharing ground (patch overlap > 1%): 10
+    train-val       0 scene pairs,      0 patch pairs
+    test-train      3 scene pairs,    168 patch pairs, max overlap 0.93
+    test-val        0 scene pairs,      0 patch pairs
+    train-train     7 scene pairs,    919 patch pairs, max overlap 0.86
+    val-val         0 scene pairs,      0 patch pairs
+    test-test       0 scene pairs,      0 patch pairs
+      ROIs1158_spring_123 (test) ~ ROIs2017_winter_144 (train): 29 patch pairs, max 0.93
+      ROIs1158_spring_132 (train) ~ ROIs1970_fall_116 (test): 133 patch pairs, max 0.82
+      ROIs1970_fall_64 (train) ~ ROIs2017_winter_81 (test): 6 patch pairs, max 0.53
+  -> 3 cross-split scene pairs share ground: the split is not geographically disjoint
+
+=== 3. pixel sample: every 20th patch ===
+  percent of pixels          train       val      test
+  patches sampled             1285       157       158
+  B1 > 10000                 0.001     0.000     0.000
+  B11 > 10000                0.001     0.000     0.000
+  B12 > 10000                0.002     0.000     0.000
+  B2 > 10000                 0.001     0.000     0.000
+  B3 > 10000                 0.000     0.000     0.000
+  B4 > 10000                 0.002     0.000     0.000
+  B5 > 10000                 0.002     0.000     0.000
+  B6 > 10000                 0.002     0.000     0.000
+  B7 > 10000                 0.002     0.000     0.000
+  B8 > 10000                 0.001     0.000     0.000
+  B8A > 10000                0.001     0.000     0.000
+  B9 > 10000                 0.014     0.000     0.000
+  VH < -32.5                 0.590     2.078     0.135
+  VH > 0                     0.000     0.000     0.000
+  VV < -25                   0.748     2.089     0.140
+  VV > 0                     0.262     0.405     0.261
+  (rows that are 0 in every split are not printed)
+
+summary: grids OK, footprints SHARED ACROSS SPLITS
