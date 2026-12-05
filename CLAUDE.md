@@ -156,7 +156,9 @@ Skill = 1 - model error / per-season-median-baseline error (0 = no better than g
    SAM, band-pass / high-pass correlation) favour L1-only; LPIPS, KID and NDWI over water favour
    A3-g3; GMSD neither. SSIM at L = 10000 barely changes when the SAR comes from another scene
    (contrast-structure 0.889 vs 0.879). By scale: the GAN aligns as well as L1-only at 350 m and
-   above, worse at 30-260 m, and adds unaligned pattern at every scale (passband: 6x L1-only's).
+   above, worse at 30-260 m, and adds unaligned pattern at every scale (passband: 5-6x
+   L1-only's); it also places about 1.8-1.9x more correctly aligned pattern (gain beta, scene CI
+   excludes 0 on both splits), so the withdrawn decomposition's direction survives.
    It draws most invented pattern where the SAR has least structure and over water. No
    misregistration signal. Qualitatively, L1-only "hedges" (grey, blurred, biased to the mean)
    and the GAN "commits" (sharp, less biased; right on clear water, badly wrong when dark SAR is
@@ -177,8 +179,8 @@ leaves it unchanged) and is reported without a verdict.
 
 - The plan is `paper_plan.md` (blocks A-G, finish line, literature list). F1/F2 are **dropped
   from the core** (replaced by the cross-validation block); do not resume them by default.
-- **Block A** round 1 is done (results: 2026-12-05 fifth amendment). Open: re-run
-  `analyse_block_a.py` on the remote for the gain-beta interval (analysis only).
+- **Block A** round 1 is done (results: 2026-12-05 fifth amendment, gain-beta interval
+  included).
 - Deferred inside Block A: a 13-band feature distance (SSL4EO-S12 weights) with one-band
   perturbation validation; register it before computing it.
 - The user wants to discuss blocks B-G before any of them is implemented.

@@ -13,7 +13,7 @@ Sentinel-1 to Sentinel-2 Translation*).
 
 | Block | What | Why | Units | Status |
 |---|---|---|---|---|
-| **A. Re-analysis** | Existing nine finals, val and test: per-patch re-scoring, scene-level intervals, scale-resolved spectra (real coherency), shuffled-SAR and shift controls, median-index baseline, raw-data integrity, full metric table | Fixes every analysis problem the audit found and builds the evaluation code all later blocks reuse. No training. | 0 | **done** (results: fifth amendment); gain-beta interval pending |
+| **A. Re-analysis** | Existing nine finals, val and test: per-patch re-scoring, scene-level intervals, scale-resolved spectra (real coherency), shuffled-SAR and shift controls, median-index baseline, raw-data integrity, full metric table | Fixes every analysis problem the audit found and builds the evaluation code all later blocks reuse. No training. | 0 | **done** (results: fifth amendment) |
 | A2. 13-band feature distance | KID-style distance on SSL4EO-S12 features (all 13 bands), validated by one-band perturbations | KID covers 4 of 13 bands; reviewers will ask for an Earth-observation feature space. | 0 | to register |
 | **B. Reference recipe** | Official pix2pix defaults (vanilla GAN, BatchNorm, dropout, lr 2e-4) and its L1-only twin, 3 seeds each | Answers "your GAN was badly configured" with the standard recipe instead of our tuned one. | 6 | to discuss |
 | **C. Baselines** | Per-pixel network (1x1 convs, sees one SAR pixel) and an MSE-trained U-Net, 3 seeds each | Shows how much skill needs spatial context, and gives the right comparison (conditional mean) for diffusion averages. | ~4 | to discuss |

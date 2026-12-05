@@ -897,8 +897,12 @@ results and are labelled post-hoc.
    scale (passband +0.44 val, +0.38 test, CI excludes 0). Passband pooled, L1-only vs A3-g3 (val):
    power ratio 0.095 vs 0.55, R 0.24 vs 0.19, gain beta 0.074 vs 0.139, aligned share 0.057 vs
    0.035, unaligned 0.090 vs 0.53. MSC is close to R^2, so no consistent shift is hidden. The
-   beta interval was added to `analyse_block_a.py` afterwards (registered estimator; pending a
-   re-run of the analysis only).
+   beta interval was added to `analyse_block_a.py` afterwards (registered estimator; analysis-
+   only re-run, all other lines identical): A3-g3 - L1-only beta +0.066 [+0.045, +0.089] val,
+   +0.049 [+0.022, +0.088] test. So the adversarial term adds correctly placed mid-scale
+   structure (gain x1.9 val, x1.8 test) and adds structure that does not line up about 5-6x
+   (unaligned power 0.090 -> 0.53 val, 0.086 -> 0.46 test). The withdrawn decomposition's
+   direction and rough size (+97% correct amplitude) survive with a valid pooled estimator.
 7. **Shift test** (reading 5): peak at zero shift for every arm on both splits; data-level
    SAR-B8 edge alignment peaks at 0 (val x at -1 by a 0.002 margin). No misregistration signal
    of 1 px or more.
