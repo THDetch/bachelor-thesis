@@ -1,0 +1,21 @@
+[PANELS] 4 patches evenly spaced through scene ROIs1158_spring_26: [8, 1147, 2316, 2981], seed 42, epoch 50, device cuda:0
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+
+patch                                 L1-only L1  L1-only bp r         A3 L1       A3 bp r      A3-g3 L1    A3-g3 bp r
+#8  spring ROIs1158_26                    0.7668        +0.065        0.7421        -0.019        0.7645        +0.008
+#1147  spring ROIs1158_26                 0.8563        -0.002        0.8814        -0.175        0.8751        -0.178
+#2316  spring ROIs1158_26                 0.8751        +0.042        0.8859        -0.061        0.8496        -0.077
+#2981  spring ROIs1158_26                 0.8348        -0.014        0.8342        -0.097        0.8469        -0.257
+[PANELS] wrote reports/finals_panels/test_s42_ROIs1158_spring_26/true_colour.png
+[PANELS] wrote reports/finals_panels/test_s42_ROIs1158_spring_26/false_colour.png
+[PANELS] wrote reports/finals_panels/test_s42_ROIs1158_spring_26/bandpass_B8.png
+[PANELS] wrote reports/finals_panels/test_s42_ROIs1158_spring_26/bands_8.png
+[PANELS] wrote reports/finals_panels/test_s42_ROIs1158_spring_26/bands_1147.png

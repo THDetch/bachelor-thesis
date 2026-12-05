@@ -1,0 +1,25 @@
+[PANELS] 8 patches evenly spaced through val: [0, 448, 896, 1344, 1792, 2240, 2688, 3137], seed 42, epoch 50, device cuda:0
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+
+patch                                 L1-only L1  L1-only bp r         A3 L1       A3 bp r      A3-g3 L1    A3-g3 bp r
+#0  fall ROIs1970_42                      0.0493        +0.149        0.0637        +0.169        0.0699        +0.174
+#448  summer ROIs1868_146                 0.0647        +0.082        0.0670        +0.109        0.0730        +0.044
+#896  winter ROIs2017_84                  0.0807        +0.058        0.0824        +0.046        0.0936        +0.084
+#1344  winter ROIs2017_140                0.0601        +0.159        0.0632        +0.179        0.0663        +0.235
+#1792  fall ROIs1970_81                   0.0671        +0.002        0.0773        +0.077        0.0830        +0.052
+#2240  winter ROIs2017_140                0.1202        +0.145        0.1147        +0.157        0.0801        +0.336
+#2688  winter ROIs2017_140                0.0735        +0.288        0.0759        +0.246        0.0758        +0.231
+#3137  winter ROIs2017_77                 0.0704        -0.007        0.0809        +0.009        0.2704        +0.079
+[PANELS] wrote reports/finals_panels/val_s42/true_colour.png
+[PANELS] wrote reports/finals_panels/val_s42/false_colour.png
+[PANELS] wrote reports/finals_panels/val_s42/bandpass_B8.png
+[PANELS] wrote reports/finals_panels/val_s42/bands_0.png
+[PANELS] wrote reports/finals_panels/val_s42/bands_448.png

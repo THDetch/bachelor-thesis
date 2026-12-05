@@ -1,0 +1,21 @@
+[PANELS] 4 patches evenly spaced through scene ROIs2017_winter_69: [12, 1277, 2753, 3163], seed 42, epoch 50, device cuda:0
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+
+patch                                 L1-only L1  L1-only bp r         A3 L1       A3 bp r      A3-g3 L1    A3-g3 bp r
+#12  winter ROIs2017_69                   0.0754        -0.170        0.1035        -0.061        0.0678        +0.016
+#1277  winter ROIs2017_69                 0.0683        -0.008        0.0590        +0.045        0.0836        -0.026
+#2753  winter ROIs2017_69                 0.1068        +0.039        0.0905        -0.019        0.0829        -0.059
+#3163  winter ROIs2017_69                 0.1406        -0.064        0.1374        +0.002        0.1332        -0.068
+[PANELS] wrote reports/finals_panels/test_s42_ROIs2017_winter_69/true_colour.png
+[PANELS] wrote reports/finals_panels/test_s42_ROIs2017_winter_69/false_colour.png
+[PANELS] wrote reports/finals_panels/test_s42_ROIs2017_winter_69/bandpass_B8.png
+[PANELS] wrote reports/finals_panels/test_s42_ROIs2017_winter_69/bands_12.png
+[PANELS] wrote reports/finals_panels/test_s42_ROIs2017_winter_69/bands_1277.png

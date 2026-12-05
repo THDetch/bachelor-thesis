@@ -1,0 +1,25 @@
+[PANELS] 8 patches evenly spaced through test: [0, 452, 904, 1356, 1808, 2260, 2712, 3164], seed 42, epoch 50, device cuda:0
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+
+patch                                 L1-only L1  L1-only bp r         A3 L1       A3 bp r      A3-g3 L1    A3-g3 bp r
+#0  summer ROIs1868_102                   0.0761        +0.314        0.0829        +0.272        0.0866        +0.286
+#452  spring ROIs1158_9                   0.0441        +0.233        0.0361        +0.235        0.0440        +0.163
+#904  summer ROIs1868_102                 0.0493        +0.226        0.0492        +0.205        0.0535        +0.216
+#1356  summer ROIs1868_102                0.0724        +0.285        0.0691        +0.206        0.0613        +0.243
+#1808  winter ROIs2017_81                 0.0524        +0.092        0.0607        +0.064        0.0736        +0.074
+#2260  summer ROIs1868_102                0.0845        +0.333        0.0902        +0.242        0.0834        +0.299
+#2712  spring ROIs1158_123                0.0691        +0.259        0.0629        +0.120        0.0696        +0.144
+#3164  winter ROIs2017_81                 0.0792        +0.123        0.0829        +0.168        0.0848        +0.106
+[PANELS] wrote reports/finals_panels/test_s42/true_colour.png
+[PANELS] wrote reports/finals_panels/test_s42/false_colour.png
+[PANELS] wrote reports/finals_panels/test_s42/bandpass_B8.png
+[PANELS] wrote reports/finals_panels/test_s42/bands_0.png
+[PANELS] wrote reports/finals_panels/test_s42/bands_452.png
