@@ -340,3 +340,7 @@ MDPI_template_ACS.zip
 .claude/
 .vscode/
 codebase/__pycache__/
+
+# Block A per-patch outputs stay on the remote (about 130 MB); push the reports instead
+block_a_*.npz
+__pycache__/

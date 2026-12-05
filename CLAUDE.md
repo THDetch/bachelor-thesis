@@ -10,11 +10,17 @@ dated record of every decision and result is `codebase/success_criteria.md`.
 - Author: Ahmed Attia.
 - Topic: Sentinel-1 SAR (VV, VH) to Sentinel-2 multispectral translation with pix2pix-type
   cGANs on SEN12MS, and what such translation actually recovers.
+- **Paper reframed 2026-12-05** as an evaluation study (realism vs fidelity of SAR-to-optical
+  models, evaluation pitfalls), target MDPI *Remote Sensing*. Plan, scope, finish line and the
+  literature list: `paper_plan.md`. The old "beats other models" / cloud-removal paper is
+  abandoned.
 
 ## How we work
 
-- **Local machine (Windows):** code is edited and analysed here. **PyTorch is not installed
-  locally**; only `python -m py_compile` and numpy-only scripts run here.
+- **Local machine (Windows):** code is edited and analysed here. The project `.venv`
+  (Python 3.13) has numpy, scipy, rasterio and **CPU-only PyTorch** (installed 2026-12-05) for
+  smoke tests on synthetic data; real data and GPU runs stay on the remote. The remote runs
+  PyTorch 2.4, so use only APIs that exist there.
 - **Remote GPU (Linux, RTX A5000, conda env `pytorch-img2img`,
   `~/mdpi_manuscript/code/bachelor-thesis`):** the user runs training and evaluation and
   pushes results; analysis happens locally after `git pull`.
@@ -53,7 +59,11 @@ dated record of every decision and result is `codebase/success_criteria.md`.
   25 / 39 / 35%, bare-urban 32 / 20 / 20%); test contains one snow scene
   (`ROIs1158_spring_26`).
 - Extra evaluation sets from unused patches of the training scenes (`prepare_scene_holdout.py`,
-  1,500 patches each): `train_sample`, `holdout_overlap`, `holdout_disjoint`.
+  1,500 patches each): `train_sample`, `holdout_overlap`, `holdout_disjoint`. **The two
+  holdout sets are season-unbalanced** (94.7% / 84.3% fall, no winter, 103 / 130 scenes);
+  descriptive only (correction 1 of the 2026-12-05 third amendment).
+- All patches of the 192 training scenes: 143,009 (117,312 unused + 25,697 used), about
+  562 GB as float32 X+y.
 
 ## Model and training
 
@@ -92,6 +102,11 @@ Script: `codebase/train_pix2pix_lpips_ssim_generate_checkpoints_latest.py`.
 | `scene_diagnostics.py`, `show_scenes.py` | per-scene skill, bright-"water" check, PNG panels into `reports/scenes/` |
 | `split_composition.py` | land-cover proxy composition of the splits |
 | `test_probe_metrics.py` | sanity test of band-pass/high-pass corr and ratio on known inputs, plus which scales each filter passes (ALL PASS on the remote, 2026-12-05, `reports/test_probe_metrics.txt`) |
+| `block_a_metrics.py` | Block A metric functions: SSIM (two data ranges, contrast-structure term), PSNR (two MAX), GMSD, SAM, ring spectra with real coherency and MSC, shift test, index sums, within-season shuffled SAR |
+| `test_block_a_metrics.py` | known-answer test of every Block A function and of the scene bootstrap; must print ALL PASS before scoring (passes locally on CPU) |
+| `eval_block_a.py` | Block A re-scoring of the nine 13-band finals: per-patch npz per run (`block_a_<split>.npz`, gitignored) plus model-independent `block_a_targets_<split>.npz`; `SPLIT`, `LIMIT` (smoke), `FORCE` |
+| `analyse_block_a.py` | numpy only: sanity vs `kid_indices*.json`, metric table with seed / patch / scene intervals, shuffled-SAR reading, spectra, shift test, baselines incl. median-index, strata; `reports/block_a_analysis.txt`, `block_a_summary_<split>.json` |
+| `check_data_integrity.py` | raw GeoTIFFs: S1/S2 grid match, footprint overlap across splits in metres, pixel sample (NaN, zeros, out-of-clip) |
 
 Skill = 1 - model error / per-season-median-baseline error (0 = no better than guessing).
 
@@ -102,52 +117,59 @@ Skill = 1 - model error / per-season-median-baseline error (0 = no better than g
    (-25%); fails in 3/3 seeds, on val and test, in both band layouts. Guards (L1, NDVI, NDWI
    within 5%) sit at the tolerance edge.
 2. **Perception-distortion tradeoff:** A3-g3 has better KID (true colour -14 to -19%, false
-   colour -20 to -30%); A3 (lambda 1) is worse on both axes. The GAN adds about twice the
-   band-pass energy of L1-only, most of it not aligned with the target.
+   colour -20 to -30%); A3 (lambda 1) is worse on both axes. The GAN has about twice
+   L1-only's band-pass **amplitude** (std ratio; roughly 4-5x the energy). For **both** arms
+   about 95% of the predicted band-pass variance does not line up with the target
+   (correlation ~0.2). The old "correct / wrong structure" decomposition is withdrawn
+   (average-then-multiply); Block A replaces it with pooled cross-spectra.
 3. **No-skill baseline:** L1 skill +0.22 (val) and +0.02 (test) for L1-only; NDVI/NDWI skill
-   clearly positive (+0.20 to +0.42); water best. Test is dominated by a snow scene (C-band
-   cannot see dry snow) and hazy targets (L1C is top-of-atmosphere). **Headline: report the
-   full test set, no scene exclusions.**
-4. **Scene-holdout diagnostic:** new non-overlapping patches of training scenes are about as
-   hard as unseen scenes (L1 position 0.95-1.01 between seen patches and val). The gap
-   reflects **patch-level content novelty**, not necessarily over-capacity. Band-pass
-   correlation is only 0.27 even on training patches, suggesting an input/registration
-   ceiling for mid-scale structure.
-5. **Random-split leakage:** patches overlapping training patches score 14-17% lower L1 and
-   34-42% higher band-pass correlation than a scene split. Keep this for the thesis.
+   +0.20 to +0.42, but against indices of per-season median bands, which is not the best
+   constant (Block A adds the median-index constant). Snow (`ROIs1158_spring_26`) and haze
+   are plausible mechanisms for the weak test skill, not proven causes: without the snow scene
+   test skill is still only +0.05, and L1-only is below the baseline on 13 of 30 test scenes.
+   **Headline: report the full test set, no scene exclusions.**
+4. **Scene-holdout diagnostic, mostly withdrawn:** the holdout sets are season-confounded, so
+   "as hard as unseen scenes" and "scene count explains at most a fifth" are withdrawn. What
+   holds: seen patches L1 0.043 vs new non-overlapping same-scene patches 0.073 (skill +0.58 vs
+   +0.29 at equal baseline error), i.e. the models fit their own training patches far better
+   than any new patch. Band-pass correlation 0.27 on training patches is the level these
+   models reached, **not** an established input ceiling.
+5. **Random-split leakage:** overlap leakage is real in this setup, but its general size is not
+   established (the 14-17% / 34-42% figures come from the confounded holdout sets). A clean,
+   season-balanced measurement is planned (block D in `paper_plan.md`).
 6. **10-band ablation:** dropping B1/B9/B10 has no detectable effect (val and test).
-7. **Corrections already made:** the lambda dose-response within lambda > 0 did not
-   replicate; absolute band-pass energy ratios are estimator-dependent ("over-generation"
-   withdrawn); the earlier "192 scenes" data-ceiling explanation was superseded.
+7. **Uncertainty:** seed intervals (n = 3) show training variation only. On saved test
+   per-patch L1, resampling scenes gives 9x wider intervals than resampling patches for the
+   absolute level; the paired L1 difference survives (A3-g3 worse in 26/30 scenes), the NDVI
+   difference does not.
+8. **Old manuscript:** its cloud-removal "beats DiffCR" result is invalid. SEN12MS-CR's
+   cloud-free targets are SEN12MS patches, and the old winter model trained on them
+   (`code_review_report.md:475-483`; correction 14). Never mix old winter results with this
+   study.
+9. **Corrections:** the lambda dose-response within lambda > 0 did not replicate;
+   "over-generation" withdrawn; the "192 scenes" data-ceiling explanation superseded; the full
+   2026-12-05 audit corrections are the table in the 2026-12-05 (third) amendment of
+   `success_criteria.md`.
 
-Metric caveats: SSIM is inert at the usual `data_range` for reflectance (86-100% of windows
-below sqrt(C2)) and is excluded from the method; PSNR with MAX=10000 inflates narrow bands;
-KID uses ImageNet Inception on 3 bands with fixed training stretch windows and is reported
-without a verdict.
+Metric caveats: SSIM at `data_range` 10000 is **compressed, not inert**: unrelated windows of
+std 100 DN still score a contrast-structure term of 0.82 (a perfect match scores 1.0). It is
+excluded from the method by choice. PSNR with MAX=10000 inflates narrow bands. KID uses
+ImageNet Inception on two triples that cover only **4 bands** (9 of 13 unmeasured), with fixed
+training stretch windows; it is permutation-invariant (shuffling outputs between locations
+leaves it unchanged) and is reported without a verdict.
 
-## Planned next step (user instruction, 2026-12-05)
+## Planned next step (2026-12-05)
 
-1. Report the **full test set** as headline; add a descriptive per-scene breakdown of
-   level/patch-mean error vs structure error, without thresholds.
-2. Reword the holdout finding as in result 4 above.
-3. Two extra runs, **L1-only, seed 42, trained on all patches of the 192 training scenes**
-   (val and test unchanged):
-   - **F1:** same iteration budget as the finals (about 80k iterations).
-   - **F2:** 50 epochs.
-   - Both: constant LR, linear decay over the last 30% of training, memmap loading,
-     original normalisation constants and probe patches. Report the season distribution of
-     the new training set.
-   - Before building the training set: exclude all `holdout_disjoint` and `holdout_overlap`
-     patches, and every pool patch whose footprint intersects any `holdout_disjoint` patch
-     (buffer). Assert zero footprint intersection between `holdout_disjoint` and the
-     training set; report how many patches the buffer removed and the final size.
-   - Score on `holdout_disjoint` (same set as the finals), val, test; `holdout_overlap`
-     descriptively only.
-   - No flips, dropout or weight decay for now.
-   - Practical check: about 117k unused training-scene patches; float32 X+y is about 3.9 MB
-     per patch, so the full set needs on the order of 500 GB of disk. Confirm space first.
-   - LR schedule is currently epoch-based (`LINEAR_DECAY_START`); an iteration budget and
-     "last 30%" need a small change to the training script.
+- The plan is `paper_plan.md` (blocks A-G, finish line, literature list). F1/F2 are **dropped
+  from the core** (replaced by the cross-validation block); do not resume them by default.
+- **Block A** (re-analysis of the existing finals, no training) is registered (2026-12-05
+  fourth amendment) and implemented; the user runs it on the remote:
+  `test_block_a_metrics.py` -> `check_data_integrity.py` -> `eval_block_a.py` (val, then test)
+  -> `analyse_block_a.py`, then pushes `codebase/reports/`. Read sanity (section 1 of
+  `block_a_analysis.txt`) before anything else.
+- Deferred inside Block A: a 13-band feature distance (SSL4EO-S12 weights) with one-band
+  perturbation validation; register it before computing it.
+- The user wants to discuss blocks B-G before any of them is implemented.
 
 ## Pitfalls already hit
 
@@ -161,6 +183,17 @@ without a verdict.
 - Remote must `git pull` before running; a stale `run_finals.sh` once ran the wrong job list.
 - Cross-set comparisons are confounded by set composition; use skill against the
   per-season baseline when comparing sets.
+- Taking a subset in one global hash order after a per-season selection hands it to the
+  largest season (fall): the holdout sets. Use per-season quotas.
+- Averaging two per-patch quantities and then multiplying them is not the average of their
+  product; use pooled sums (ratio of sums) or per-patch products, stated in advance.
+- Magnitude-squared coherence ignores a consistent shift; the real part of the normalised
+  cross-spectrum (= band-pass correlation by scale) does not.
+- Shuffled SAR is a chance level only for correlation metrics; KID cannot change under it.
+- SEN12MS-CR reuses SEN12MS patches: never score a SEN12MS-trained model on SEN12MS-CR
+  without excluding the training footprints.
+- Seed intervals are not sampling intervals; patches of one scene are not independent, so
+  use the scene bootstrap for anything said about unseen data.
 
 ## LaTeX
 
@@ -169,3 +202,6 @@ without a verdict.
   (submission), custom `Definitions/mdpi.cls`, `natbib`.
 - Compile with `pdflatex` then `bibtex`. Keep figure paths relative to the document root;
   follow MDPI formatting guidelines.
+- `MDPI_manuscript/` still holds the old winter / cloud-removal paper. Its numbers are
+  scene-leaked and its cloud-removal section is invalid; only background, definitions and
+  figure formats are reused (see the keep/drop table in `paper_plan.md`).

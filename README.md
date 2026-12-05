@@ -1,3 +1,10 @@
+**Status (2026-12-05):** the results below come from the original thesis. They use a
+patch-level split of the SEN12-MS winter subset, which puts the same scenes (and overlapping
+pixels) in training and test. The cloud-removal comparison scores the model on SEN12-MS-CR
+patches whose cloud-free targets are SEN12-MS patches it was trained on, against numbers from a
+different test set. Treat these numbers as superseded. The current scene-disjoint study is on
+branch `refine-pipeline` (see `paper_plan.md` and `codebase/success_criteria.md`).
+
 **Note:** This work is being prepared for publication; see [MDPI_manuscript/main.pdf](https://github.com/THDetch/bachelor-thesis/blob/paper/MDPI_manuscript/main.pdf)
 
 ***

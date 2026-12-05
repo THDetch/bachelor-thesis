@@ -778,6 +778,83 @@ the labels change. Read "20-80 m" and "10-30 m" earlier in this file and in
 `findings_arms_summary.md` this way. `test_probe_metrics.py` checks the response on the
 torch implementation.
 
+### Amendment, 2026-12-05 (third): corrections after an external audit
+
+Post-hoc, recorded for tracing. An external review of this file and the saved results was
+checked claim by claim against the code and data. Earlier text is left as written; where it
+conflicts with the table below, the table wins. Numbers and the registered verdict
+(L1-only preferred over A3-g3) are unaffected unless stated.
+
+| # | earlier statement (where) | correction |
+|---|---|---|
+| 1 | holdout reading: "gap is not mostly scene novelty", "scene count accounts for at most about a fifth", random-split inflation 14-17% L1 / 34% band-pass "for SEN12MS" (2026-12-05) | **Withdrawn.** The holdout sets are season-unbalanced: `holdout_overlap` 94.7% fall, `holdout_disjoint` 84.3% fall, neither has winter; `train_sample` 23-26% per season. Cause: unused patches were taken in one global hash order after the original per-season selection; fall is the largest season, so its cut-off is lowest (fall 0.128, summer 0.174, spring 0.196, winter 0.249) and the sets were filled from hashes 0.128-0.198. They also span 103 / 130 scenes vs 192. **Kept:** seen patches 0.043 vs new non-overlapping same-scene patches 0.073 L1, skill +0.58 vs +0.29 at equal baseline error (0.102): the models fit their own training patches far better than any new patch. Overlap leakage is real here; its general size is not established. |
+| 2 | "correct / wrong" band-pass decomposition, +66-100% (2026-11-14 second; "What replicates", 2026-11-29) | **Withdrawn.** `compare_finals.py:43-44` multiplies the window means of correlation and ratio; mean(rho) x mean(q) != mean(rho q). Replaced by the pooled cross-spectral estimators of the next amendment. |
+| 3 | "band-pass energy ratio" (throughout) | The ratio is a **standard-deviation (amplitude) ratio** (`eval_kid_indices.py:207`, `arm_probe.py`). A3-g3's ~2x amplitude is ~4-5x energy. "Mostly not aligned with the target" holds for **both** arms: at rho ~ 0.2 about 4% of the predicted band-pass variance lines up. |
+| 4 | "Seven of thirteen bands remain unmeasured by KID" (2026-11-14 third) | The two triples share B3 and B4: KID covers 4 bands, **9 of 13** are unmeasured. KID is also permutation-invariant: shuffling outputs between locations leaves it unchanged. |
+| 5 | SSIM "inert", "saturated to 1" (2026-11-14 second; 2026-12-05) | **Withdrawn wording.** With C2 = (0.03 x 10000)^2, two unrelated windows of std 100 DN give a contrast-structure term of 0.82; a perfect match gives 1.0. SSIM is compressed, not constant. Excluding it from the method stays a choice. |
+| 6 | "ceiling set by the data" (validation plateau, 2026-11-29); "structure ceiling on seen data" (2026-12-05) | Reworded: band-pass correlation 0.27 on training patches is the level **these models reached**. Loss, optimisation, architecture, registration and the S1/S2 time gap (same meteorological season, up to about 3 months) are not separated. |
+| 7 | snow scene "not observable", haze explains losing scenes (2026-11-29 second) | Plausible mechanisms, not causal findings (wet/dry snow and acquisition dates unknown). Without the snow scene, test skill is still only +0.05 vs +0.22 on val; L1-only is below the per-season baseline on 13 of 30 test scenes. |
+| 8 | NDVI/NDWI skill +0.20 to +0.42 | Measured against indices computed from per-season **median bands** (`baselines.py:116`), which is not the best constant index predictor. Example: pixels (B4, B8) = (0.04, 0.40), (0.10, 0.20), (0.30, 0.32) give NDVI-of-medians 0.52 but median NDVI 0.33. The median-index constant is added in Block A. |
+| 9 | seed t-intervals and patch bootstraps as the uncertainty | Seed intervals (n = 3) describe training variation on this split only. Diagnostic re-aggregation of the saved test per-patch L1 (13-band finals on the ten common bands): L1-only level 0.113-0.125 resampling patches vs 0.081-0.190 resampling scenes (9x wider); A3-g3 - L1-only L1 +3.2%, scene CI [+0.0025, +0.0049], worse in 26/30 scenes (survives); NDVI MAE +1.7%, patch CI excludes 0 but scene CI [-0.0020, +0.0071] does not. Guard "PASS" labels are point-estimate statements. |
+| 10 | finals primary estimator | Registered as the probe window 48-50 (-13.8%); the 2026-11-29 table reports full-split epoch 50 (-19.3%). Same verdict; recorded as a deviation. |
+| 11 | test split as untouched confirmation | Test results have informed follow-up analyses (diagnostic re-run, scene diagnostics). Further test-based analyses are diagnostic or replication, not fresh confirmation. |
+| 12 | "effectively non-adversarial" from a pinned `G_GAN` (`code_review_report.md:116`, `:1006`) | A constant LSGAN loss does not imply zero generator gradient; the measured `train_gan_l1_grad_ratio_param` is the evidence. |
+| 13 | F1/F2 plan, "about 117k patches, order of 500 GB" (CLAUDE.md) | All patches of the 192 training scenes are 143,009 (117,312 unused + 25,697 used), about 562 GB float32. F1/F2 leave the core plan (`paper_plan.md`). |
+| 14 | old manuscript cloud-removal comparison (`MDPI_manuscript/results.tex:155-173`) | Invalid, as already found in `code_review_report.md:475-483`. Ebel et al. (IEEE TGRS 2021, p. 5) confirm SEN12MS-CR's cloud-free targets are SEN12MS patches; the old model trained on a patch-level split of all winter patches and was tested on 2,000 random SEN12MS-CR winter patches with no exclusion, against numbers from the official 7,893-patch split. Removed; old winter results are not mixed with this study. |
+
+### Amendment, 2026-12-05 (fourth): Block A registered before scoring
+
+Written **before** any Block A number exists. Block A re-analyses the nine 13-band finals
+(epoch 50) on val and test. No training, no selection; the registered verdict is not
+revisited. Test outputs are diagnostic (correction 11). Plan context: `paper_plan.md`.
+
+**Scripts.** `block_a_metrics.py` (metric functions), `test_block_a_metrics.py` (must print
+ALL PASS before scoring), `eval_block_a.py` (per-patch outputs, refuses to overwrite a test
+result unless `FORCE=1`), `analyse_block_a.py` (numpy only, tables and intervals),
+`check_data_integrity.py` (GeoTIFF headers and a pixel sample).
+
+**Frozen choices.**
+- Per-band range = training p1-p99 (`saturation_train_25697.json`); used for PSNR-range,
+  SSIM-range and GMSD scaling. LPIPS (AlexNet) on B4/B3/B2 with the training p2-p98 stretch.
+- SSIM: 11-tap Gaussian, sigma 1.5, K1 0.01, K2 0.03, valid region, in DN; L = 10000 DN
+  (as before) and L = per-band range. The contrast-structure term is reported separately.
+- PSNR with MAX = 10000 DN and MAX = per-band range. GMSD (Xue et al. 2014): 8-bit scaling
+  by per-band range, 2x2 average downsampling, Prewitt, c = 170. SAM over 13 bands in DN.
+- Spectra on the four native 10 m bands: mean removed, 2D Hann window, 16 log-spaced rings
+  between wavelengths 20 m and 2,560 m. Pooled per ring: power ratio sum P_ff / sum P_rr;
+  **real coherency** R = sum Re P_fr / sqrt(sum P_ff sum P_rr) (location-sensitive; primary);
+  gain beta = sum Re P_fr / sum P_rr; aligned share R^2; unaligned power
+  sum P_ff / sum P_rr - beta^2. Magnitude-squared coherence only as a registration
+  diagnostic (a consistent shift keeps it high while R drops). Summaries over the rings
+  inside the band-pass passband, 92-476 m.
+- Shuffled SAR: each patch gets the SAR of a patch from another scene of the same season.
+  A conditioning diagnostic: a chance level for correlation metrics only.
+- Shift test: band-pass correlation of prediction vs target at integer shifts -3..+3 px along
+  x and y (interior). Data level: correlation of the gradient magnitude of sigma-2-smoothed
+  VV and VH against B8 at the same shifts.
+- Median-index baseline: per-season median NDVI and NDWI of valid training pixels, sampled
+  exactly as `baselines.py` (every 4th training patch, 1,000 px, seed 42).
+- Strata: terciles of VV band-pass std (per split), dominant ground-truth cover class, season.
+- Uncertainty: seed t-interval (n = 3), patch bootstrap and scene-cluster bootstrap (2,000
+  resamples, seed 12345). The scene-level interval is the one used in text.
+
+**Readings.**
+1. Sanity first: Block A must reproduce L1, `bp_corr_10m`, NDVI and NDWI MAE of every
+   `kid_indices*.json` to 1e-4 relative. If not, nothing else is read.
+2. Metric table: for each metric, which arm it favours and whether the scene interval of the
+   paired difference excludes zero. Descriptive; the registered primary stays the verdict.
+3. Structure claims ("the GAN adds structure that does not line up") are made only for rings
+   where the scene interval of the A3-g3 - L1-only difference excludes zero.
+4. A paired metric whose shuffled-SAR score lies within 10% of the model's score is reported
+   as insensitive to location.
+5. Shift test: if the prediction-target correlation peaks away from zero shift in every arm,
+   misregistration is reported as a factor; the data-level alignment is descriptive.
+6. Index skill is reported against both baselines; the median-index constant is used in text.
+
+**Deferred to a later Block A round**, registered separately before it is computed: a
+13-band feature distance (SSL4EO-S12 weights) validated by one-band perturbations. It needs
+a weights download that cannot be checked from here.
+
 ## Early abort
 
 `D_out_fake` < 0.02 at epoch 15 means the arm has failed; the run stops there. An

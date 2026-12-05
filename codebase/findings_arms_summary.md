@@ -1,5 +1,12 @@
 # SAR -> optical arm study: findings for review
 
+> **Status 2026-12-05.** Historical summary of the 20-epoch, single-seed arm study; the 3-seed
+> finals supersede it. Read with the corrections table in `success_criteria.md` (2026-12-05
+> third amendment): "20-80 m" / "10-30 m" are blur widths (the band-pass scores structures
+> repeating every 92-476 m); every "energy ratio" here is an amplitude (std) ratio; the
+> "correctly oriented amplitude" decomposition and "over-generation" are withdrawn; the lambda
+> dose-response did not replicate in the finals.
+
 Seven 20-epoch arms on `dataset_all_seasons_scenesplit`, seed 42, scene-disjoint split
 (25,697 train / 3,138 val / 3,165 test). Generator identical in every arm
 (`Pix2PixWrapper`, UNet-256, `norm="batch"`, no dropout, 39,168,269 params). Arms differ

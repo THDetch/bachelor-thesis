@@ -1,5 +1,11 @@
 # Code Audit Report — response to `instruction_claude.md`
 
+> **Status 2026-12-05.** Historical audit; the current state is `CLAUDE.md` and
+> `codebase/success_criteria.md`. One diagnosis here is too strong: a pinned `train_G_GAN`
+> (I.3, "effectively non-adversarial", "inert GAN branch") does not by itself show a zero
+> generator gradient; the measured GAN/L1 gradient ratio is the evidence. The SEN12MS-CR
+> leakage finding (C2, C3) stands and is now confirmed from Ebel et al. 2021.
+
 Scope: audit only. **No code was changed.** All citations are to the `paper` branch at `f8757f8`.
 
 **Re-scoped on request:** the paper's implementation is superseded. This report is now organised as:
