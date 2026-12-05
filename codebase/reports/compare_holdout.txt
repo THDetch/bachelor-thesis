@@ -1,0 +1,30 @@
+[WARN] incomplete sets (need 3 seeds x 3 arms): train_sample, holdout_overlap, holdout_disjoint
+
+=== L1, mean +- sd over seeds ===
+set                what                                                 L1-only                  A3               A3-g3
+val                unseen scenes                                0.07263 +-0.0002     0.07498 +-0.0006     0.07601 +-0.0010
+test               unseen scenes                                0.10268 +-0.0007     0.10515 +-0.0008     0.10617 +-0.0011
+
+=== bp_corr_10m, mean +- sd over seeds ===
+set                what                                                 L1-only                  A3               A3-g3
+val                unseen scenes                                0.18442 +-0.0051     0.14748 +-0.0092     0.14888 +-0.0017
+test               unseen scenes                                0.21473 +-0.0014     0.16666 +-0.0067     0.16220 +-0.0020
+
+=== ndvi_mae, mean +- sd over seeds ===
+set                what                                                 L1-only                  A3               A3-g3
+val                unseen scenes                                0.13396 +-0.0015     0.13892 +-0.0016     0.13964 +-0.0001
+test               unseen scenes                                0.17076 +-0.0023     0.17126 +-0.0027     0.17360 +-0.0020
+
+=== ndwi_mae, mean +- sd over seeds ===
+set                what                                                 L1-only                  A3               A3-g3
+val                unseen scenes                                0.11232 +-0.0014     0.11613 +-0.0015     0.11811 +-0.0011
+test               unseen scenes                                0.12460 +-0.0023     0.12558 +-0.0019     0.12875 +-0.0022
+
+=== kid_rgb_mean, mean +- sd over seeds ===
+set                what                                                 L1-only                  A3               A3-g3
+val                unseen scenes                                0.12403 +-0.0058     0.12361 +-0.0017     0.10015 +-0.0078
+test               unseen scenes                                0.15711 +-0.0062     0.15679 +-0.0065     0.13489 +-0.0124
+
+=== L1 skill vs the per-season median baseline (0 = no skill) ===
+  val                baseline 0.09256  L1-only +0.22  A3 +0.19  A3-g3 +0.18
+  test               baseline 0.10496  L1-only +0.02  A3 -0.00  A3-g3 -0.01

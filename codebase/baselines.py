@@ -19,7 +19,9 @@ import os
 import numpy as np
 
 DATA_DIR = "dataset_all_seasons_scenesplit"
-SPLITS = ("val", "test")
+SPLITS = tuple(os.environ.get("SPLITS", "val,test").split(","))
+# Non-default splits write their own JSON so the val/test results are never replaced.
+TAG = "" if SPLITS == ("val", "test") else "_" + "_".join(SPLITS)
 SEASONS = ("spring", "summer", "fall", "winter")
 B3, B4, B8 = 2, 3, 7
 # Same as arm_probe.LAND_BANDS; B1, B9, B10 are atmospheric.
@@ -202,7 +204,7 @@ def main():
                  **{f"constant_{k}": v for k, v in pp_c.items()},
                  **{f"per_season_{k}": v for k, v in pp_s.items()})
 
-    out_path = os.path.join(DATA_DIR, "baselines.json")
+    out_path = os.path.join(DATA_DIR, f"baselines{TAG}.json")
     with open(out_path, "w") as f:
         json.dump(result, f, indent=2)
 
@@ -230,5 +232,5 @@ def main():
 
 if __name__ == "__main__":
     from report_log import save_output
-    save_output("baselines")
+    save_output(f"baselines{TAG}")
     main()

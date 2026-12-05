@@ -635,6 +635,73 @@ val, +0.02 / +0.02 on test).
 comparison is complete. For the 13-band models this is a new scoring of the same models
 on a band subset, written to separate `_c10` files; it decides nothing.
 
+**Result, validation** (`reports/compare_bands_val.txt`). All six 10-band runs completed
+50 epochs. **No metric shows a detectable effect for either arm**: every Welch interval
+includes zero.
+
+| 10-band minus 13-band | L1-only | A3-g3 |
+|---|---|---|
+| L1, ten bands | -0.7% [-2.7, +1.3] | -1.6% [-4.1, +0.9] |
+| band-pass corr, native 10 m | -0.2% [-6.7, +6.2] | -3.4% [-12.1, +5.3] |
+| NDVI / NDWI MAE | -0.8% / -0.5% | +0.0% / +1.2% |
+| KID true colour | -9.2% | +17.9% (opposite sign, wide) |
+
+So effects larger than roughly 3-4% on L1 and 6-12% on band-pass correlation are ruled
+out; the atmospheric bands neither help nor hurt training measurably, matching the
+expectation stated above. One untested observation: per-band L1 is slightly lower with
+ten bands in B2-B5 for both arms (B2 -4.7% / -5.0%), and unchanged from B6 onward. It is
+consistent in direction but not covered by the registered test and is not claimed.
+
+The main verdict replicates inside the 10-band layout: A3-g3 vs L1-only band-pass
+correlation 0.1438 vs 0.1840 (-21.8%), L1 +3.6%.
+
+**Result, test** (`reports/compare_bands_test.txt`, scored once). Same conclusion: every
+interval includes zero for both arms. L1 -0.8% (L1-only) and -0.6% (A3-g3); band-pass
+correlation -0.3% and -1.4%; NDVI/NDWI within 1.5%. The visible-band pattern seen on
+validation does not reappear: on test, B2-B5 differ by under 1% in either direction.
+Within the 10-band layout the main verdict holds again: band-pass correlation 0.1599
+(A3-g3) vs 0.2140 (L1-only), -25.3%.
+
+**Conclusion of the ablation.** Dropping B1, B9 and B10 has no detectable effect on the
+ten surface bands, on validation or test, for either configuration. The 13-band output
+layout is not a confound for any result in this document.
+
+### Amendment, 2026-12-05: where does the train/val gap come from? Registered before scoring
+
+**Question.** Every run shows train L1 falling to about 0.047 while val L1 plateaus near
+0.072. Is that gap scene novelty - the model works but cannot transfer to unseen scenes -
+or something in the setup that also limits it on familiar scenes? The same measurement
+also quantifies how much a patch-level random split, as opposed to the scene split used
+here, would flatter reported scores.
+
+**Sets** (`prepare_scene_holdout.py`, 1,500 patches each). The prepared data uses 18% of
+SEN12MS, so the remaining patches of the 192 training scenes were never trained on:
+
+| set | content |
+|---|---|
+| `train_sample` | patches the models trained on, evenly spaced through `X_train` |
+| `holdout_overlap` | unused patches of training scenes that partly overlap a training patch (geographic bounds) |
+| `holdout_disjoint` | unused patches of training scenes sharing no pixels with any training patch |
+| `val`, `test` | unseen scenes, already scored |
+
+Same preprocessing as the original preparation, same hash order for selection. All sets
+are scored with `eval_kid_indices.py` in eval mode on the nine 13-band finals at epoch 50,
+and against the per-season median baseline (`baselines.py`).
+
+**Registered reading** (`compare_holdout.py`). For each set, the position of its L1
+between `train_sample` (0) and `val` (1), per seed:
+
+- `holdout_disjoint` below 0.5: the val gap is mostly scene novelty, and the model does
+  generalise to new pixels of familiar scenes. The pipeline is working; the limit is
+  scene diversity.
+- `holdout_disjoint` at 0.5 or above: the model does not generalise well even within
+  familiar scenes, so the gap is not explained by scene novelty and the setup is
+  investigated further before any claim about data limits is made.
+- `holdout_overlap` vs `val`: the reduction in L1 a patch-level random split would report
+  relative to a scene split. Descriptive; reported as the leakage inflation.
+
+None of these sets is used for any selection; the finals verdict is not revisited.
+
 
 **Known untested factor.** The 100-epoch reference run ended at a +81% train/val gap
 with val L1 flat from epoch 20. Augmentation is the one intervention never tried in this
