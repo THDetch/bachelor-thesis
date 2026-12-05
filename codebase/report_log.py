@@ -8,7 +8,9 @@ import atexit
 import os
 import sys
 
-REPORTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reports")
+# REPORTS_DIR=<dir> redirects reports, so smoke tests on synthetic data cannot overwrite real ones.
+REPORTS_DIR = os.environ.get("REPORTS_DIR") or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "reports")
 
 
 class _Tee:

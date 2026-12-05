@@ -855,6 +855,72 @@ result unless `FORCE=1`), `analyse_block_a.py` (numpy only, tables and intervals
 13-band feature distance (SSL4EO-S12 weights) validated by one-band perturbations. It needs
 a weights download that cannot be checked from here.
 
+### Amendment, 2026-12-05 (fifth): Block A results
+
+Scored as registered in the fourth amendment; descriptive. Reports: `reports/block_a_analysis.txt`,
+`check_data_integrity.txt`, `finals_panels/`. Two decisions below were made after seeing the
+results and are labelled post-hoc.
+
+1. **Sanity:** all 18 run-split pairs reproduce `kid_indices*.json` (worst 7.8e-6 relative);
+   `test_block_a_metrics.py` ALL PASS on the remote.
+2. **Data integrity:** S1/S2 CRS, transform and shape identical in all 32,000 pairs; no NaN or
+   nodata; DN > 10000 at most 0.014% of pixels; VV below -25 dB (clipped to the floor) 0.75% /
+   2.09% / 0.14% of train / val / test pixels. **Three test scenes share ground with training
+   scenes of another season:** `ROIs1158_spring_123` ~ train `ROIs2017_winter_144` (29 patch
+   pairs, max overlap 0.93), `ROIs1970_fall_116` ~ `ROIs1158_spring_132` (133, 0.82),
+   `ROIs2017_winter_81` ~ `ROIs1970_fall_64` (6, 0.53); 361 test patches (11%) lie in them.
+   Val is geographically disjoint from train and test; seven train-train pairs also overlap.
+   *Post-hoc sensitivity* (per-scene sums): without the three scenes the primary difference is
+   unchanged (-0.0522 vs -0.0525, scene CI [-0.071, -0.032]); L1-only test L1 skill goes from
+   +0.022 [-0.093, +0.153] to -0.006 [-0.146, +0.111]. The three scenes average +0.28 skill
+   (+0.47, -0.07, +0.17), so leakage and scene difficulty cannot be separated. The split is
+   described as scene-disjoint with 27 of 30 test scenes geographically disjoint, and any new
+   split or CV fold must keep geographically overlapping scenes together.
+3. **Metrics** (reading 2), A3-g3 vs L1-only, scene interval excluding zero on both splits:
+   L1-only is favoured by L1, RMSE, PSNR, all three SSIM forms, SAM, band-pass and high-pass
+   correlation, and NDVI MAE over land; A3-g3 by LPIPS (-7% val, -10% test) and NDWI MAE over
+   water (-12%, -4.5%), and by KID on its seed interval. GMSD favours neither. PSNR differs by
+   -0.88 dB with either MAX: MAX moves the level (31 vs 20 dB), not the comparison. Pooled NDVI /
+   NDWI MAE differences are borderline (val NDVI [+0.000, +0.011], val NDWI [-0.000, +0.011],
+   test NDVI [-0.002, +0.007], test NDWI [+0.001, +0.007]).
+4. **Uncertainty:** scene intervals are 8-9.5x wider than patch intervals for the absolute
+   level and 2.5-6.7x for paired differences; the primary still excludes zero at scene level.
+5. **Shuffled SAR** (reading 4): band-pass and high-pass correlation fall to 0.000 +- 0.001.
+   Insensitive to location by the 10% rule: the SSIM contrast-structure term at L = 10000 (test
+   0.889 for the right SAR vs 0.879 for another scene's), SSIM at L = 10000 and PSNR at
+   MAX = 10000 (test). The range-scaled forms are sensitive. Biases are identical under
+   shuffling: they are a property of the output distribution, not of location.
+6. **Spectra** (reading 3): L1-only real coherency falls from 0.51 / 0.41 (val / test, 2.2 km)
+   to 0.12 / 0.13 at 106 m and about 0 below 30 m, and L1-only carries 9-10% of the target's
+   92-476 m power. A3-g3 - L1-only: R does not differ at 357 m and above, is lower from 263 m to
+   32 m (-0.03 to -0.056, scene CI excludes 0 on both splits); unaligned power is higher at every
+   scale (passband +0.44 val, +0.38 test, CI excludes 0). Passband pooled, L1-only vs A3-g3 (val):
+   power ratio 0.095 vs 0.55, R 0.24 vs 0.19, gain beta 0.074 vs 0.139, aligned share 0.057 vs
+   0.035, unaligned 0.090 vs 0.53. MSC is close to R^2, so no consistent shift is hidden. The
+   beta interval was added to `analyse_block_a.py` afterwards (registered estimator; pending a
+   re-run of the analysis only).
+7. **Shift test** (reading 5): peak at zero shift for every arm on both splits; data-level
+   SAR-B8 edge alignment peaks at 0 (val x at -1 by a 0.002 margin). No misregistration signal
+   of 1 px or more.
+8. **Baselines** (reading 6): the median-index constant is *worse* than indices of the
+   per-season median bands overall (NDVI MAE 0.250 vs 0.233 val, 0.243 vs 0.218 test; better
+   only for NDWI over water). It is the best constant for the training pixels, but val and test
+   are greener. The implication drawn in correction 8 (index skill overstated) did not hold.
+   *Post-hoc:* the text uses the lower skill of the two, i.e. the median-band baseline: NDVI
+   +0.43 val / +0.22 test, NDWI +0.39 / +0.27, all scene intervals above zero. L1 skill vs the
+   per-season median: val +0.215 [+0.104, +0.335], test +0.022 [-0.093, +0.153].
+9. **Strata:** A3-g3's band-pass amplitude relative to the target is largest where the SAR has
+   least structure (lowest VV tercile 2.11 vs 1.11 for L1-only, val) and over water (5.14 vs
+   2.88). The correlation deficit holds in every stratum on test; on val the intervals include
+   zero for the high-structure tercile, water, bare-urban and winter.
+10. **Qualitative** (`finals_panels/`, evenly spaced patches, seed 42): L1-only is grey and
+    blurred; A3 and A3-g3 are sharp, with realistic colour and texture that mostly does not
+    follow the target. All arms reproduce strong SAR objects (water bodies, large blocks); none
+    reproduces field boundaries even where the SAR shows parcels (val #1344, #2240). Val #3137
+    (snow-covered relief, dark SAR): A3-g3 paints dark water, L1 0.270 vs 0.070 for L1-only.
+    Snow scene `ROIs1158_spring_26`: every arm paints a snow-free landscape with the SAR's lake
+    outlines.
+
 ## Early abort
 
 `D_out_fake` < 0.02 at epoch 15 means the arm has failed; the run stops there. An

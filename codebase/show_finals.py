@@ -45,8 +45,9 @@ SCENE = os.environ.get("SCENE")
 N_BAND_FIGS = int(os.environ.get("N_BAND_FIGS", 2))
 GPU_ID = int(os.environ.get("GPU_ID", 0))
 ARMS = ("L1-only", "A3", "A3-g3")
-OUT_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reports", "finals_panels",
-                       f"{SPLIT}_s{SEED}" + (f"_{SCENE}" if SCENE else ""))
+OUT_DIR = os.path.join(os.environ.get("REPORTS_DIR") or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "reports"), "finals_panels",
+    f"{SPLIT}_s{SEED}" + (f"_{SCENE}" if SCENE else ""))
 GAMMA = 1 / 2.2               # same display gamma as infer_generate_optical.py
 SAR_RATIO_DB = (0.0, 15.0)
 BP_WINDOW_PATCHES = 64        # training patches that set the band-pass display window

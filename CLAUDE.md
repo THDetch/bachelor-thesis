@@ -55,6 +55,9 @@ dated record of every decision and result is `codebase/success_criteria.md`.
   per band. Source of all fixed display and KID stretch windows. Never derive windows from
   val or test.
 - SEN12MS patches overlap their neighbours by up to 50% (geographic footprint).
+- **Scene IDs are not geography:** 3 test scenes (`ROIs1158_spring_123`, `ROIs1970_fall_116`,
+  `ROIs2017_winter_81`; 361 patches) share ground with training scenes of another season
+  (`check_data_integrity.py`). Val is clean. New splits / CV folds must group overlapping scenes.
 - Composition: val and test are greener and less bare than train (dense vegetation
   25 / 39 / 35%, bare-urban 32 / 20 / 20%); test contains one snow scene
   (`ROIs1158_spring_26`).
@@ -123,9 +126,11 @@ Skill = 1 - model error / per-season-median-baseline error (0 = no better than g
    about 95% of the predicted band-pass variance does not line up with the target
    (correlation ~0.2). The old "correct / wrong structure" decomposition is withdrawn
    (average-then-multiply); Block A replaces it with pooled cross-spectra.
-3. **No-skill baseline:** L1 skill +0.22 (val) and +0.02 (test) for L1-only; NDVI/NDWI skill
-   +0.20 to +0.42, but against indices of per-season median bands, which is not the best
-   constant (Block A adds the median-index constant). Snow (`ROIs1158_spring_26`) and haze
+3. **No-skill baseline:** L1 skill +0.22 [+0.10, +0.34] (val) and +0.02 [-0.09, +0.15] (test;
+   -0.01 without the 3 scenes that share ground with training) for L1-only: on test, pixel-level
+   skill is not distinguishable from zero. NDVI/NDWI skill is clearly positive on both splits
+   (vs median-band indices, the stronger baseline here: NDVI +0.43 / +0.22, NDWI +0.39 / +0.27,
+   scene intervals above zero; the median-index constant turned out weaker). Snow (`ROIs1158_spring_26`) and haze
    are plausible mechanisms for the weak test skill, not proven causes: without the snow scene
    test skill is still only +0.05, and L1-only is below the baseline on 13 of 30 test scenes.
    **Headline: report the full test set, no scene exclusions.**
@@ -147,7 +152,16 @@ Skill = 1 - model error / per-season-median-baseline error (0 = no better than g
    cloud-free targets are SEN12MS patches, and the old winter model trained on them
    (`code_review_report.md:475-483`; correction 14). Never mix old winter results with this
    study.
-9. **Corrections:** the lambda dose-response within lambda > 0 did not replicate;
+9. **Block A** (2026-12-05 fifth amendment): pixel and structure metrics (L1, RMSE, PSNR, SSIM,
+   SAM, band-pass / high-pass correlation) favour L1-only; LPIPS, KID and NDWI over water favour
+   A3-g3; GMSD neither. SSIM at L = 10000 barely changes when the SAR comes from another scene
+   (contrast-structure 0.889 vs 0.879). By scale: the GAN aligns as well as L1-only at 350 m and
+   above, worse at 30-260 m, and adds unaligned pattern at every scale (passband: 6x L1-only's).
+   It draws most invented pattern where the SAR has least structure and over water. No
+   misregistration signal. Qualitatively, L1-only "hedges" (grey, blurred, biased to the mean)
+   and the GAN "commits" (sharp, less biased; right on clear water, badly wrong when dark SAR is
+   snow, val #3137).
+10. **Corrections:** the lambda dose-response within lambda > 0 did not replicate;
    "over-generation" withdrawn; the "192 scenes" data-ceiling explanation superseded; the full
    2026-12-05 audit corrections are the table in the 2026-12-05 (third) amendment of
    `success_criteria.md`.
@@ -163,11 +177,8 @@ leaves it unchanged) and is reported without a verdict.
 
 - The plan is `paper_plan.md` (blocks A-G, finish line, literature list). F1/F2 are **dropped
   from the core** (replaced by the cross-validation block); do not resume them by default.
-- **Block A** (re-analysis of the existing finals, no training) is registered (2026-12-05
-  fourth amendment) and implemented; the user runs it on the remote:
-  `test_block_a_metrics.py` -> `check_data_integrity.py` -> `eval_block_a.py` (val, then test)
-  -> `analyse_block_a.py`, then pushes `codebase/reports/`. Read sanity (section 1 of
-  `block_a_analysis.txt`) before anything else.
+- **Block A** round 1 is done (results: 2026-12-05 fifth amendment). Open: re-run
+  `analyse_block_a.py` on the remote for the gain-beta interval (analysis only).
 - Deferred inside Block A: a 13-band feature distance (SSL4EO-S12 weights) with one-band
   perturbation validation; register it before computing it.
 - The user wants to discuss blocks B-G before any of them is implemented.
@@ -195,6 +206,8 @@ leaves it unchanged) and is reported without a verdict.
   without excluding the training footprints.
 - Seed intervals are not sampling intervals; patches of one scene are not independent, so
   use the scene bootstrap for anything said about unseen data.
+- `report_log` writes into `codebase/reports/` from wherever a script runs: smoke tests on
+  synthetic data once overwrote real reports. Set `REPORTS_DIR=<scratch dir>` for smoke tests.
 
 ## LaTeX
 

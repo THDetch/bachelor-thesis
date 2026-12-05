@@ -22,7 +22,8 @@ import numpy as np
 import bands
 
 DATA_DIR = "dataset_all_seasons_scenesplit"
-REPORTS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "reports")
+REPORTS_DIR = os.environ.get("REPORTS_DIR") or os.path.join(
+    os.path.dirname(os.path.abspath(__file__)), "reports")
 SPLITS = tuple(os.environ.get("SPLITS", "val,test").split(","))
 SMOKE = os.environ.get("SMOKE") == "1"
 ARMS = ("L1-only", "A3", "A3-g3")
@@ -423,8 +424,11 @@ def spectra(D, draws_scene, summary):
                                                      "unaligned")))
     for a in ARMS:
         print(f"  {a:10}" + "".join(f"{pbs[a][k]:14.4f}" for k in pbs[a]))
+    def fn_B(ff_a, rr_a, fr_a, ff_b, rr_b, fr_b):
+        return fr_a / rr_a - fr_b / rr_b
+
     u = pb_units["A3-g3"] + pb_units[REF]
-    for name, fn in (("R", fn_R), ("unaligned", fn_U)):
+    for name, fn in (("R", fn_R), ("unaligned", fn_U), ("beta", fn_B)):
         lo, hi = ci(boot(fn, u, draws_scene))
         d = pbs["A3-g3"][name] - pbs[REF][name]
         print(f"  A3-g3 - L1-only {name:10} {d:+.4f} scene CI {fmt_ci(lo, hi)}"
