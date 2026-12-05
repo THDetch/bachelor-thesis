@@ -107,6 +107,7 @@ Script: `codebase/train_pix2pix_lpips_ssim_generate_checkpoints_latest.py`.
 | `eval_block_a.py` | Block A re-scoring of the nine 13-band finals: per-patch npz per run (`block_a_<split>.npz`, gitignored) plus model-independent `block_a_targets_<split>.npz`; `SPLIT`, `LIMIT` (smoke), `FORCE` |
 | `analyse_block_a.py` | numpy only: sanity vs `kid_indices*.json`, metric table with seed / patch / scene intervals, shuffled-SAR reading, spectra, shift test, baselines incl. median-index, strata; `reports/block_a_analysis.txt`, `block_a_summary_<split>.json` |
 | `check_data_integrity.py` | raw GeoTIFFs: S1/S2 grid match, footprint overlap across splits in metres, pixel sample (NaN, zeros, out-of-clip) |
+| `show_finals.py` | qualitative panels of the finals, same patches for every arm (rule: evenly spaced, or `SCENE=`), fixed training windows: true / false colour, B8 band-pass, 13-band strips; `reports/finals_panels/`. Use this, not the old `infer_generate_optical*.py`, for paper figures |
 
 Skill = 1 - model error / per-season-median-baseline error (0 = no better than guessing).
 
