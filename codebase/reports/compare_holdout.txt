@@ -1,30 +1,58 @@
-[WARN] incomplete sets (need 3 seeds x 3 arms): train_sample, holdout_overlap, holdout_disjoint
 
 === L1, mean +- sd over seeds ===
 set                what                                                 L1-only                  A3               A3-g3
+train_sample       seen patches                                 0.04291 +-0.0002     0.04504 +-0.0010     0.04666 +-0.0003
+holdout_overlap    unseen, overlaps a training patch            0.06238 +-0.0005     0.06315 +-0.0015     0.06325 +-0.0005
+holdout_disjoint   unseen, same scenes, no shared pixels        0.07289 +-0.0004     0.07407 +-0.0003     0.07444 +-0.0001
 val                unseen scenes                                0.07263 +-0.0002     0.07498 +-0.0006     0.07601 +-0.0010
 test               unseen scenes                                0.10268 +-0.0007     0.10515 +-0.0008     0.10617 +-0.0011
 
 === bp_corr_10m, mean +- sd over seeds ===
 set                what                                                 L1-only                  A3               A3-g3
+train_sample       seen patches                                 0.26593 +-0.0038     0.22602 +-0.0065     0.22410 +-0.0052
+holdout_overlap    unseen, overlaps a training patch            0.24748 +-0.0075     0.20921 +-0.0069     0.20592 +-0.0079
+holdout_disjoint   unseen, same scenes, no shared pixels        0.23930 +-0.0063     0.19248 +-0.0047     0.18832 +-0.0048
 val                unseen scenes                                0.18442 +-0.0051     0.14748 +-0.0092     0.14888 +-0.0017
 test               unseen scenes                                0.21473 +-0.0014     0.16666 +-0.0067     0.16220 +-0.0020
 
 === ndvi_mae, mean +- sd over seeds ===
 set                what                                                 L1-only                  A3               A3-g3
+train_sample       seen patches                                 0.08369 +-0.0004     0.08741 +-0.0019     0.09002 +-0.0009
+holdout_overlap    unseen, overlaps a training patch            0.10913 +-0.0023     0.11134 +-0.0013     0.11224 +-0.0009
+holdout_disjoint   unseen, same scenes, no shared pixels        0.11811 +-0.0020     0.12105 +-0.0017     0.12179 +-0.0001
 val                unseen scenes                                0.13396 +-0.0015     0.13892 +-0.0016     0.13964 +-0.0001
 test               unseen scenes                                0.17076 +-0.0023     0.17126 +-0.0027     0.17360 +-0.0020
 
 === ndwi_mae, mean +- sd over seeds ===
 set                what                                                 L1-only                  A3               A3-g3
+train_sample       seen patches                                 0.07411 +-0.0002     0.07740 +-0.0015     0.08075 +-0.0002
+holdout_overlap    unseen, overlaps a training patch            0.10030 +-0.0015     0.10188 +-0.0011     0.10383 +-0.0006
+holdout_disjoint   unseen, same scenes, no shared pixels        0.11140 +-0.0017     0.11364 +-0.0018     0.11439 +-0.0002
 val                unseen scenes                                0.11232 +-0.0014     0.11613 +-0.0015     0.11811 +-0.0011
 test               unseen scenes                                0.12460 +-0.0023     0.12558 +-0.0019     0.12875 +-0.0022
 
 === kid_rgb_mean, mean +- sd over seeds ===
 set                what                                                 L1-only                  A3               A3-g3
+train_sample       seen patches                                 0.14944 +-0.0064     0.15528 +-0.0051     0.12957 +-0.0155
+holdout_overlap    unseen, overlaps a training patch            0.15530 +-0.0075     0.16138 +-0.0066     0.13460 +-0.0162
+holdout_disjoint   unseen, same scenes, no shared pixels        0.15162 +-0.0061     0.15914 +-0.0076     0.13283 +-0.0163
 val                unseen scenes                                0.12403 +-0.0058     0.12361 +-0.0017     0.10015 +-0.0078
 test               unseen scenes                                0.15711 +-0.0062     0.15679 +-0.0065     0.13489 +-0.0124
 
+=== where each set sits between seen patches (0) and unseen val scenes (1), L1 ===
+    registered reading: < 0.5 means the val gap is mostly scene novelty
+  holdout_overlap      L1-only +0.66 +-0.01   A3 +0.61 +-0.03   A3-g3 +0.57 +-0.00
+  holdout_disjoint     L1-only +1.01 +-0.01   A3 +0.97 +-0.01   A3-g3 +0.95 +-0.03
+  test                 L1-only +2.01 +-0.01   A3 +2.01 +-0.05   A3-g3 +2.03 +-0.06
+
 === L1 skill vs the per-season median baseline (0 = no skill) ===
+  train_sample       baseline 0.10242  L1-only +0.58  A3 +0.56  A3-g3 +0.54
+  holdout_overlap    baseline 0.09964  L1-only +0.37  A3 +0.37  A3-g3 +0.37
+  holdout_disjoint   baseline 0.10261  L1-only +0.29  A3 +0.28  A3-g3 +0.27
   val                baseline 0.09256  L1-only +0.22  A3 +0.19  A3-g3 +0.18
   test               baseline 0.10496  L1-only +0.02  A3 -0.00  A3-g3 -0.01
+
+=== random-split inflation: L1 on overlapping same-scene patches vs unseen scenes ===
+  L1-only  overlap 0.06238  val 0.07263  -> a patch-level split would report 14% lower L1
+  A3       overlap 0.06315  val 0.07498  -> a patch-level split would report 16% lower L1
+  A3-g3    overlap 0.06325  val 0.07601  -> a patch-level split would report 17% lower L1

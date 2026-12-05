@@ -1,0 +1,6 @@
+unused patches from the 192 training scenes: 117312
+holdout_disjoint: 1500 patches, overlap with nearest training patch mean 0.00, max 0.00
+wrote holdout_disjoint: 1500 patches, 130 scenes
+holdout_overlap: 1500 patches, overlap with nearest training patch mean 0.41, max 0.50
+wrote holdout_overlap: 1500 patches, 103 scenes
+wrote train_sample: 1500 patches, 192 scenes

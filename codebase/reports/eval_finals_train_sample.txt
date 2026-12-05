@@ -1,0 +1,73 @@
+stretch B2: 741 - 2095 DN  (train p2-p98)
+stretch B3: 528 - 2455 DN  (train p2-p98)
+stretch B4: 306 - 3427 DN  (train p2-p98)
+stretch B8: 186 - 4201 DN  (train p2-p98)
+[BANDS] layout (13): B1, B2, B3, B4, B5, B6, B7, B8, B8A, B9, B10, B11, B12
+[BANDS] source channels on disk: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12]
+[BANDS] RGB ('B4', 'B3', 'B2') -> [3, 2, 1]
+[BANDS] native 10 m ('B2', 'B3', 'B4', 'B8') -> [1, 2, 3, 7]
+[BANDS] surface 10 -> [1, 2, 3, 4, 5, 6, 7, 8, 11, 12]
+[BANDS] NDVI/NDWI B3, B4, B8 -> [2, 3, 7]
+[EVAL] scored on 13 bands: B1, B2, B3, B4, B5, B6, B7, B8, B8A, B9, B10, B11, B12
+[EVAL] KID/NDVI/NDWI {'B2': 1, 'B3': 2, 'B4': 3, 'B8': 7}, native 10 m [1, 2, 3, 7], surface [1, 2, 3, 4, 5, 6, 7, 8, 11, 12]
+train_sample split: 1500 patches, 2 -> 13 channels, 256px
+
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+L1-only_s42  L1 0.04314  BPcorr10m 0.2693  KID rgb 0.1542+-0.0026  false 0.1147+-0.0024  NDVI mae 0.0833 bias +0.0107  NDWI mae 0.0739 bias -0.0067
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+L1-only_s43  L1 0.04271  BPcorr10m 0.2667  KID rgb 0.1422+-0.0025  false 0.1077+-0.0022  NDVI mae 0.0839 bias +0.0181  NDWI mae 0.0743 bias -0.0141
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+L1-only_s44  L1 0.04287  BPcorr10m 0.2618  KID rgb 0.1520+-0.0026  false 0.1104+-0.0022  NDVI mae 0.0839 bias +0.0263  NDWI mae 0.0741 bias -0.0150
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+A3_s42       L1 0.04591  BPcorr10m 0.2193  KID rgb 0.1494+-0.0022  false 0.1149+-0.0021  NDVI mae 0.0889 bias +0.0072  NDWI mae 0.0787 bias -0.0026
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+A3_s43       L1 0.04397  BPcorr10m 0.2321  KID rgb 0.1579+-0.0024  false 0.1233+-0.0023  NDVI mae 0.0853 bias +0.0104  NDWI mae 0.0758 bias -0.0046
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+A3_s44       L1 0.04524  BPcorr10m 0.2267  KID rgb 0.1585+-0.0024  false 0.1216+-0.0024  NDVI mae 0.0880 bias +0.0155  NDWI mae 0.0776 bias -0.0032
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+A3-g3_s42    L1 0.04693  BPcorr10m 0.2286  KID rgb 0.1343+-0.0024  false 0.0763+-0.0018  NDVI mae 0.0909 bias +0.0010  NDWI mae 0.0808 bias +0.0047
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+A3-g3_s43    L1 0.04665  BPcorr10m 0.2184  KID rgb 0.1123+-0.0018  false 0.0831+-0.0018  NDVI mae 0.0891 bias +0.0025  NDWI mae 0.0808 bias -0.0007
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+A3-g3_s44    L1 0.04641  BPcorr10m 0.2253  KID rgb 0.1421+-0.0024  false 0.0907+-0.0020  NDVI mae 0.0901 bias +0.0143  NDWI mae 0.0806 bias -0.0038
+
+run                L1  BPcorr  KID rgb   KID fc  NDVI mae  NDVI bias  NDWI mae  NDWI bias
+L1-only_s42   0.04314  0.2693   0.1542   0.1147    0.0833    +0.0107    0.0739    -0.0067
+L1-only_s43   0.04271  0.2667   0.1422   0.1077    0.0839    +0.0181    0.0743    -0.0141
+L1-only_s44   0.04287  0.2618   0.1520   0.1104    0.0839    +0.0263    0.0741    -0.0150
+A3_s42        0.04591  0.2193   0.1494   0.1149    0.0889    +0.0072    0.0787    -0.0026
+A3_s43        0.04397  0.2321   0.1579   0.1233    0.0853    +0.0104    0.0758    -0.0046
+A3_s44        0.04524  0.2267   0.1585   0.1216    0.0880    +0.0155    0.0776    -0.0032
+A3-g3_s42     0.04693  0.2286   0.1343   0.0763    0.0909    +0.0010    0.0808    +0.0047
+A3-g3_s43     0.04665  0.2184   0.1123   0.0831    0.0891    +0.0025    0.0808    -0.0007
+A3-g3_s44     0.04641  0.2253   0.1421   0.0907    0.0901    +0.0143    0.0806    -0.0038
+
+run                 L1 water    L1 dense_veg   L1 sparse_veg   L1 bare_urban
+L1-only_s42          0.03617         0.04204         0.04105         0.04783
+L1-only_s43          0.03831         0.04075         0.04060         0.04738
+L1-only_s44          0.03411         0.04007         0.04119         0.04883
+A3_s42               0.03637         0.04420         0.04500         0.05050
+A3_s43               0.03662         0.04218         0.04354         0.04758
+A3_s44               0.03256         0.04308         0.04503         0.05025
+A3-g3_s42            0.03319         0.04513         0.04624         0.05241
+A3-g3_s43            0.03839         0.04450         0.04633         0.05063
+A3-g3_s44            0.03353         0.04381         0.04589         0.05208
+pixel share             8.5%           24.3%           33.8%           33.4%
