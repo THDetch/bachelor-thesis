@@ -91,7 +91,7 @@ Script: `codebase/train_pix2pix_lpips_ssim_generate_checkpoints_latest.py`.
 | `compare_holdout.py` | scene-holdout diagnostic |
 | `scene_diagnostics.py`, `show_scenes.py` | per-scene skill, bright-"water" check, PNG panels into `reports/scenes/` |
 | `split_composition.py` | land-cover proxy composition of the splits |
-| `test_probe_metrics.py` | sanity test of band-pass/high-pass corr and ratio on known inputs, plus which scales each filter passes (not yet confirmed run) |
+| `test_probe_metrics.py` | sanity test of band-pass/high-pass corr and ratio on known inputs, plus which scales each filter passes (ALL PASS on the remote, 2026-12-05, `reports/test_probe_metrics.txt`) |
 
 Skill = 1 - model error / per-season-median-baseline error (0 = no better than guessing).
 
