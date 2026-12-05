@@ -121,6 +121,7 @@
   A3-g3             0.5508        0.1877        0.1393        0.0352        0.5314
   A3-g3 - L1-only R          -0.0510 scene CI [-0.0839, -0.0199]  *
   A3-g3 - L1-only unaligned  +0.4415 scene CI [+0.3828, +0.5334]  *
+  A3-g3 - L1-only beta       +0.0656 scene CI [+0.0447, +0.0893]  *
 
 === 6. shift test (reading 5): correlation vs shift in px, -3..+3 ===
   prediction vs target, band-pass, native bands
@@ -295,6 +296,7 @@
   A3-g3             0.4751        0.1643        0.1132        0.0270        0.4623
   A3-g3 - L1-only R          -0.0502 scene CI [-0.0935, -0.0090]  *
   A3-g3 - L1-only unaligned  +0.3768 scene CI [+0.2154, +0.5875]  *
+  A3-g3 - L1-only beta       +0.0490 scene CI [+0.0221, +0.0883]  *
 
 === 6. shift test (reading 5): correlation vs shift in px, -3..+3 ===
   prediction vs target, band-pass, native bands
