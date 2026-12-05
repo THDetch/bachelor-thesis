@@ -1,0 +1,16 @@
+  PASS  identical: corr                            got +1.0000  want +1.0000 +- 0.0001
+  PASS  identical: ratio                           got +1.0000  want +1.0000 +- 0.0001
+  PASS  2x amplitude + offset: corr                got +1.0000  want +1.0000 +- 0.0001
+  PASS  2x amplitude + offset: ratio               got +2.0000  want +2.0000 +- 0.001
+  PASS  independent field: corr                    got +0.0034  want +0.0000 +- 0.05
+  PASS  sign-flipped: corr                         got -1.0000  want -1.0000 +- 0.0001
+  PASS  half real + half unrelated: corr           got +0.7086  want +0.7070 +- 0.05
+  PASS  constant brightness shift: corr            got +1.0000  want +1.0000 +- 0.0001
+  INFO  blurred copy: corr +0.909 (stays high), ratio 0.521 (drops below 1)
+  PASS  band-pass gain, stripes every 40 m         got +0.0067  want +0.0070 +- 0.005
+  PASS  band-pass gain, stripes every 200 m (peak) got +0.7789  want +0.7790 +- 0.005
+  PASS  band-pass gain, stripes every 1000 m       got +0.1087  want +0.1090 +- 0.005
+  PASS  high-pass gain, stripes every 30 m         got +0.8881  want +0.8880 +- 0.005
+  PASS  high-pass gain, stripes every 200 m        got +0.0480  want +0.0480 +- 0.005
+
+ALL PASS
