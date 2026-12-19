@@ -925,6 +925,17 @@ results and are labelled post-hoc.
     Snow scene `ROIs1158_spring_26`: every arm paints a snow-free landscape with the SAR's lake
     outlines.
 
+### Amendment, 2026-12-19: protocol moves to `reframed_paper_plan.md`
+
+From this date the working protocol for all new experiments is `reframed_paper_plan.md` in the
+repository root: grouped five-fold geographic cross-validation, L1-only vs A3-g3 with three seeds,
+the baseline ladder, a five-run discriminator-LR check and a frozen SEN12TP evaluation. Changes
+to that protocol are recorded in its own change log, not here.
+
+Everything above in this file stays as written and is the exploratory record of the study (arm
+study, finals, 10-band ablation, Block A). The audit of 2026-12-19 (`audit_report_2026-12-19.md`)
+lists the corrections to its interpretations; the registered finals verdict is not revisited.
+
 ## Early abort
 
 `D_out_fake` < 0.02 at epoch 15 means the arm has failed; the run stops there. An

@@ -27,10 +27,12 @@ dated record of every decision and result is `codebase/success_criteria.md`.
 - Checkpoints (`*.pth`, `*.pt`) and arrays (`*.npy`) are gitignored and live on the remote.
 - Every analysis script saves its printed output to `codebase/reports/<name>.txt`
   (`report_log.save_output`).
-- **Pre-register before scoring:** criteria, estimators and the reading of an experiment go
-  into `success_criteria.md` as a dated amendment before results exist; post-hoc changes are
-  labelled as such. The test split is scored once (`eval_kid_indices.py` refuses to overwrite
-  a test result unless `FORCE=1`, and any such re-run is recorded as diagnostic).
+- **Protocol (from 2026-12-19):** new experiments follow `reframed_paper_plan.md` (repo root).
+  Changes to it go in its own change log (date, change, reason, whether results were already
+  inspected); do not add new amendments to `success_criteria.md`, which is now the closed
+  exploratory record (its last entry points to the plan). The original test split is scored
+  once (`eval_kid_indices.py` refuses to overwrite a test result unless `FORCE=1`, and any such
+  re-run is recorded as diagnostic).
 - The user also consults a separate "master agent" as reviewer and often asks for a markdown
   summary to hand over (in chat, not as a file).
 - Communication: short, plain language, explain every metric with a concrete example,
