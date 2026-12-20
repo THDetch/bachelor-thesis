@@ -11,9 +11,10 @@ dated record of every decision and result is `codebase/success_criteria.md`.
 - Topic: Sentinel-1 SAR (VV, VH) to Sentinel-2 multispectral translation with pix2pix-type
   cGANs on SEN12MS, and what such translation actually recovers.
 - **Paper reframed 2026-12-05** as an evaluation study (realism vs fidelity of SAR-to-optical
-  models, evaluation pitfalls), target MDPI *Remote Sensing*. Plan, scope, finish line and the
-  literature list: `paper_plan.md`. The old "beats other models" / cloud-removal paper is
-  abandoned.
+  models, evaluation pitfalls), target MDPI *Remote Sensing*. **Current plan (from 2026-12-19):
+  `reframed_paper_plan.md`**; `paper_plan.md` is superseded (keep it only for its literature
+  list and the old-manuscript keep/drop table). The old "beats other models" / cloud-removal
+  paper is abandoned.
 
 ## How we work
 
@@ -177,15 +178,20 @@ ImageNet Inception on two triples that cover only **4 bands** (9 of 13 unmeasure
 training stretch windows; it is permutation-invariant (shuffling outputs between locations
 leaves it unchanged) and is reported without a verdict.
 
-## Planned next step (2026-12-05)
+## Planned next step (2026-12-20)
 
-- The plan is `paper_plan.md` (blocks A-G, finish line, literature list). F1/F2 are **dropped
-  from the core** (replaced by the cross-validation block); do not resume them by default.
-- **Block A** round 1 is done (results: 2026-12-05 fifth amendment, gain-beta interval
-  included).
-- Deferred inside Block A: a 13-band feature distance (SSL4EO-S12 weights) with one-band
-  perturbation validation; register it before computing it.
-- The user wants to discuss blocks B-G before any of them is implemented.
+- Follow `reframed_paper_plan.md` and its change log. Audit findings behind it:
+  `audit_report_2026-12-19.md`.
+- Plan in short: 5 geographic folds (overlapping scenes grouped, 32,000-patch pool), L1-only vs
+  A3-g3 x 3 seeds (30 runs) + 5 runs A3-g3 with lr_D 2e-4; baselines = global/seasonal median +
+  pixelwise VV/VH MLP; frozen SEN12TP zero-shot. Excluded: diffusion, F1/F2, holdouts, new lambdas.
+- **We are at step 1.** Next: write the fold script (footprints of all patches -> overlap groups
+  -> 5 balanced folds -> manifest + composition report), smoke-test it locally on fake data, the
+  user runs it on the remote (raw GeoTIFFs are there), then review the folds together. The
+  literature audit can run in parallel.
+- New finding to respect: the current LR schedule trains the last epoch at lr = 0; the plan fixes
+  it for new runs (80k steps, decay over the last 30%).
+- The user wants very short answers and does not want extra pre-registration rules re-proposed.
 
 ## Pitfalls already hit
 
