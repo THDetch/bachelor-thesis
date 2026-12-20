@@ -70,6 +70,15 @@ dated record of every decision and result is `codebase/success_criteria.md`.
   descriptive only (correction 1 of the 2026-12-05 third amendment).
 - All patches of the 192 training scenes: 143,009 (117,312 unused + 25,697 used), about
   562 GB as float32 X+y.
+- **Geographic folds (frozen 2026-12-20, used by all new runs):** `geo_folds/fold_manifest.csv`
+  (sha256 `8e03fdd3…f2719`), built by `build_geo_folds.py` from all 180,662 SEN12MS patch
+  footprints (59 UTM zones). Patches overlap when the shared area is thicker than 10 m. 10 scene
+  pairs overlap (20 of 252 scenes, 9 across seasons, 1 fall-fall; 3.7% of all patches), giving
+  242 groups. 5 folds of 6,399-6,401 patches, 1,599-1,601 per season; per outer fold ~23,040
+  train + 2,560 inner validation (whole groups, 640 per season). Columns `source_split` /
+  `source_row` index the existing `X/y_{train,val,test}.npy`. Test-fold land cover differs
+  (S2 proxy bare/urban 19-40%); snow scene `spring_26` in fold 2. IGBP tiles are not on the
+  remote. Nearest scenes across folds: 4.4 km; 231 of 252 scenes have none within 50 km.
 
 ## Model and training
 
@@ -112,6 +121,10 @@ Script: `codebase/train_pix2pix_lpips_ssim_generate_checkpoints_latest.py`.
 | `test_block_a_metrics.py` | known-answer test of every Block A function and of the scene bootstrap; must print ALL PASS before scoring (passes locally on CPU) |
 | `eval_block_a.py` | Block A re-scoring of the nine 13-band finals: per-patch npz per run (`block_a_<split>.npz`, gitignored) plus model-independent `block_a_targets_<split>.npz`; `SPLIT`, `LIMIT` (smoke), `FORCE` |
 | `analyse_block_a.py` | numpy only: sanity vs `kid_indices*.json`, metric table with seed / patch / scene intervals, shuffled-SAR reading, spectra, shift test, baselines incl. median-index, strata; `reports/block_a_analysis.txt`, `block_a_summary_<split>.json` |
+| `build_geo_folds.py` | all-patch footprints -> overlap groups -> 5 balanced folds + inner validation; writes `geo_folds/` (manifest, groups, overlaps, composition, assertions, summary). Known-answer test `test_build_geo_folds.py` |
+| `folds.py` | frozen-manifest access (checksum enforced): `select(fold, role)`, `FoldDataset`, `fold_loaders` (seeded shuffle). Training: `FOLD=k` in the training script (80k-step schedule, pairing fingerprints, `LR_D`, no early abort); test `test_train_cv.py` |
+| `build_pixel_sample.py`, `fold_stats.py` | 1,000 fixed pixels per patch (`geo_folds/pixel_sample_*.npy`, gitignored); per-fold training-only percentiles, windows, global / seasonal medians, index medians (`geo_folds/fold_stats_f*.json`). Test `test_fold_data.py` |
+| `pixel_mlp.py` | pixelwise SAR baseline (settings fixed, plan 4.1): 30 fits -> `baselines_cv/` (npz weights, `mlp_fits.csv/json`); `load_npz` / `predict` for evaluation. Test `test_pixel_mlp.py` |
 | `check_data_integrity.py` | raw GeoTIFFs: S1/S2 grid match, footprint overlap across splits in metres, pixel sample (NaN, zeros, out-of-clip) |
 | `show_finals.py` | qualitative panels of the finals, same patches for every arm (rule: evenly spaced, or `SCENE=`), fixed training windows: true / false colour, B8 band-pass, 13-band strips; `reports/finals_panels/`. Use this, not the old `infer_generate_optical*.py`, for paper figures |
 
@@ -185,10 +198,9 @@ leaves it unchanged) and is reported without a verdict.
 - Plan in short: 5 geographic folds (overlapping scenes grouped, 32,000-patch pool), L1-only vs
   A3-g3 x 3 seeds (30 runs) + 5 runs A3-g3 with lr_D 2e-4; baselines = global/seasonal median +
   pixelwise VV/VH MLP; frozen SEN12TP zero-shot. Excluded: diffusion, F1/F2, holdouts, new lambdas.
-- **We are at step 1.** Next: write the fold script (footprints of all patches -> overlap groups
-  -> 5 balanced folds -> manifest + composition report), smoke-test it locally on fake data, the
-  user runs it on the remote (raw GeoTIFFs are there), then review the folds together. The
-  literature audit can run in parallel.
+- Step 1 done (folds frozen 2026-12-20, see Data). **We are at step 2: prepare the code**
+  (fold data access, fold-specific training statistics, training-script changes, baselines,
+  metric definitions, statistics). The literature audit can still run in parallel.
 - New finding to respect: the current LR schedule trains the last epoch at lr = 0; the plan fixes
   it for new runs (80k steps, decay over the last 30%).
 - The user wants very short answers and does not want extra pre-registration rules re-proposed.

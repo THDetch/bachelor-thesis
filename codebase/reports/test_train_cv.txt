@@ -1,0 +1,21 @@
+  [PASS] cv_f0_L1-only_s42 exits 0
+  [PASS] cv_f0_A3-g3_s42 exits 0
+  [PASS] cv_f0_A3-g3_s43_lrD0.0002 exits 0
+  [PASS] 8 of 8 updates, run complete
+  [PASS] 6 steps per epoch -> 2 epochs, last partial
+  [PASS] history.csv has one row per epoch
+  [PASS] decay steps D = round(0.3 * 8) = 2
+  [PASS] last update at lr / D, never at 0  (5.00e-05)
+  [PASS] final weights written
+  [PASS] pairing: same initial weights across arms
+  [PASS] pairing: same batch order across arms
+  [PASS] another seed changes weights and order
+  [PASS] LR_D=2e-4 applied and in the run name
+  [PASS] probe patches are inner_val of fold 0
+  [PASS] train / inner_val sizes match the manifest
+  [PASS] losses finite: NaN-filled test fold never read
+  [PASS] early abort not applied in fold mode
+  [PASS] old split mode still runs one epoch
+  [PASS] old mode keeps epoch schedule and cv_mode off
+
+ALL PASS: 19/19

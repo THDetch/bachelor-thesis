@@ -1,0 +1,21 @@
+  [PASS] stop rule: plateau stops 3 passes after the best
+  [PASS] stop rule: an equal value is not an improvement
+  [PASS] stop rule: keeps going while improving
+  [PASS] stop rule: flags best at pass 20
+  [PASS] stop rule: best at 18 of 20 is not flagged
+  [PASS] fits exit 0
+  [PASS] 4 fits (2 variants x 2 seeds), weights saved
+  [PASS] inner-val L1 finite: NaN test fold never read
+  [PASS] selection rule respected
+  [PASS] sar MLP beats the training-median baseline  (0.1999 vs median 0.2850)
+  [PASS] sar MLP reaches the best L1 possible without the season  (0.1999 vs oracle 0.2000)
+  [PASS] sar_season MLP reaches the noise floor  (0.0164 vs noise 0.0160)
+  [PASS] saved weights reproduce the reported inner-val L1
+  [PASS] predict on patches: shape and per-item season
+  [PASS] meta records fold rows and settings
+  [PASS] same seed gives identical weights (CPU)
+  [PASS] another seed gives different weights
+  [PASS] subset runs merge into the summary files
+  [PASS] seeds outside 42/43/44 are refused
+
+ALL PASS: 19/19

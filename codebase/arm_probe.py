@@ -120,6 +120,31 @@ def load_probe(data_dir, split="val", n=PROBE_N, channel_select=None):
     }
 
 
+def load_probe_fold(fold, n=PROBE_N, channel_select=None, data_dir=None):
+    """Fold-mode probe: n evenly spaced patches of outer fold `fold`'s inner_val role.
+
+    Same output as load_probe; "indices" are positions in that role (manifest order) and
+    "manifest_rows" the corresponding manifest rows. Slices the memmaps, no DataLoader.
+    """
+    import folds
+    ds = folds.FoldDataset(fold, "inner_val", data_dir, channel_select=channel_select)
+    idx = np.linspace(0, len(ds) - 1, min(n, len(ds))).astype(int)
+    pairs = [ds.arrays(int(i)) for i in idx]
+    x = np.stack([p[0] for p in pairs])
+    y = np.stack([p[1] for p in pairs])
+    scenes = [ds.scenes[i] for i in idx]
+    perm, bad = _scene_derangement(scenes)
+    return {
+        "indices": idx,
+        "manifest_rows": ds.rows["manifest_row"][idx],
+        "X": torch.from_numpy(x),
+        "Y": torch.from_numpy(bands.select(y)),
+        "perm": perm,
+        "same_scene_violations": int(bad),
+        "n_scenes": len(set(scenes)),
+    }
+
+
 def bootstrap_margin(pos, neg, n_boot=N_BOOT, seed=BOOT_SEED, alpha=CI_ALPHA):
     """CI for mean(pos) - mean(neg), resampling patches jointly so the pairing holds."""
     rng = np.random.default_rng(seed)

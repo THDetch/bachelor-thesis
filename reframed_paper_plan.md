@@ -148,6 +148,18 @@ Do not leave the pixelwise model obviously undertrained.
 
 A lookup-table baseline is not necessary for the core paper.
 
+**Fixed settings (approved 2026-12-20; implemented in `codebase/pixel_mlp.py`):**
+
+- Architecture: 3 × 64 ReLU hidden layers, 13 outputs, tanh output (same [-1, 1] range as the U-Net).
+- Inputs: normalized VV/VH (same normalization as the U-Net); the season-aware variant adds four one-hot season flags.
+- Loss: L1. Optimizer: Adam, LR 1e-3, batch 4,096 pixels.
+- Data: the frozen pixel sample (`build_pixel_sample.py`, 1,000 fixed pixels per patch). Per fold, role `train` pixels for fitting, role `inner_val` pixels for selection; identical for every seed and variant. Training pixels are reshuffled every pass.
+- Budget: at most 20 passes over the training-pixel sample.
+- Selection: the pass with the lowest mean inner-validation L1 over all 13 bands (first minimum); stop after 3 consecutive passes without a strictly lower value.
+- Seeds: 42, 43, 44.
+- Fits whose best pass is pass 20 are flagged as still improving and are not extended.
+- Outer-test data are never used for fitting or selection.
+
 ### 4.2 Interpretation
 
 - The pixelwise comparison measures demonstrated additional predictive value.
@@ -561,4 +573,9 @@ Record necessary changes here:
 | Date | Change | Reason | Results already inspected? |
 |---|---|---|---|
 | — | Initial working plan | Agreed research scope | Existing exploratory results only |
+| 2026-12-20 | Folds frozen: `codebase/geo_folds/fold_manifest.csv` (sha256 `8e03fdd3…f2719`, commit 521e76c), built by `build_geo_folds.py` (known-answer test 28/28 locally and on the remote). Overlap from all 180,662 patch footprints; patches overlap when the shared area is thicker than 10 m; 10 overlapping scene pairs, 242 groups; 5 folds of 6,399–6,401 patches (1,599–1,601 per season); inner validation 10% (640 per season), whole groups. | Section 3 deliverables approved | Fold metadata and S2 land-cover proxy only; no model results |
+| 2026-12-20 | Land-cover composition reported with the S2 NDVI/NDWI proxy only; the SEN12MS IGBP tiles are not on the remote. | Section 3.3 asks for land-cover composition; the proxy covers it | No |
+| 2026-12-20 | Fold data are read from the existing `X/y_{train,val,test}.npy` through the manifest's `source_split` / `source_row`, not from a rebuilt pooled array. | Same patches, no 100+ GB copy | No |
+| 2026-12-20 | Pixelwise-MLP settings fixed (section 4.1). The one choice not in the approved list, the tanh output layer, was made to match the U-Net's output range. | Section 4.1 requires settings before fitting | No |
+| 2026-12-20 | Training fold mode (`FOLD=k`): update t of T = 80,000 uses lr × min(1, (T − t + 1) / D) with D = 24,000, so the last update runs at lr / D; weights are initialized right after reseeding and the train shuffle has its own seeded generator (initial-weight and batch-order fingerprints logged for pairing); the early-abort rule is disabled and only logged (section 8.5); snapshots every 10 epochs; scoring uses the final weights. | Sections 5.1, 5.2, 8.5 | No |
 | 2026-12-19 | §9.1: "Resolve optical-processing differences explicitly" replaced by "Document optical-processing differences; perform official unit decoding only; do not harmonize radiometry." | No principled L2A-to-TOA conversion exists; a conversion chosen after loading the data would be performance-driven preprocessing | No (no SEN12TP data loaded) |

@@ -1,0 +1,30 @@
+  [PASS] synthetic manifest loads (no checksum for a non-default path)
+  [PASS] roles partition every outer fold
+  [PASS] FoldDataset returns the manifest's source rows  (30 items)
+  [PASS] channel_select / y_select
+  [PASS] splits are mixed inside one role
+  [PASS] invalid fold rejected
+  [PASS] build_pixel_sample exits 0  (
+train:   0%|          | 0/1 [00:00<?, ?it/s]
+train: 100%|##########| 1/1 [00:00<00:00, 97.78it/s]
+
+val:   0%|          | 0/1 [00:00<?, ?it/s]
+val: 100%|##########| 1/1 [00:00<00:00, 2089.84it/s]
+
+test:   0%|          | 0/1 [00:00<?, ?it/s]
+test: 100%|##########| 1/1 [00:00<00:00, 2941.31it/s]
+)
+  [PASS] pixel sample holds the right pixels, no repeats
+  [PASS] pixel positions depend only on (split, row)
+  [PASS] pixel sample is deterministic
+  [PASS] fold_stats exits 0
+  [PASS] fold 0 uses only training patches (planted +0.99 absent)
+  [PASS] all-season medians match numpy
+  [PASS] per-season medians match numpy
+  [PASS] percentiles match numpy (DN)
+  [PASS] display window rule  ([2550, 7400] vs [2550, 7400])
+  [PASS] NDVI median over valid pixels
+  [PASS] summary and sanity files written
+  [PASS] frozen manifest matches its checksum
+
+ALL PASS: 19/19

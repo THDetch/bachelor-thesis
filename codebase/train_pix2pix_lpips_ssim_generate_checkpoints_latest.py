@@ -76,6 +76,29 @@ set_seed(seed)
 
 
 # -----------------------------------------------------------------------------
+# Fold mode (reframed_paper_plan.md sections 3-6). FOLD=k trains on outer fold k's "train"
+# role of geo_folds/fold_manifest.csv and validates on its "inner_val" role; its test fold is
+# never loaded. It also switches to the plan's recipe:
+#   - TOTAL_STEPS optimizer updates (default 80,000): constant LR for the first 70%, then
+#     linear decay; update t (1-based) uses lr * min(1, (T - t + 1) / D), D = 30% of T, so the
+#     last update runs at lr / D and no update runs at lr = 0;
+#   - pairing: weights are initialised right after reseeding, and the train shuffle has its
+#     own generator, so arms with the same seed share initial weights and batch order
+#     (fingerprints of both are logged);
+#   - no early abort (plan 8.5: every completed run is kept; the condition is only logged);
+#   - snapshots every 10 epochs, best-inner-val-L1 weights for monitoring, final weights.
+# Without FOLD the script behaves as before (old scene split, epoch schedule).
+# -----------------------------------------------------------------------------
+fold = int(os.environ["FOLD"]) if os.environ.get("FOLD", "") != "" else None
+cv_mode = fold is not None
+total_steps = int(os.environ.get("TOTAL_STEPS", 80_000))
+decay_frac = 0.30
+decay_steps = max(1, round(decay_frac * total_steps))
+if cv_mode and os.environ.get("LINEAR_DECAY_START"):
+    raise SystemExit("LINEAR_DECAY_START is epoch-based; fold mode uses TOTAL_STEPS")
+
+
+# -----------------------------------------------------------------------------
 # Data / Experiment config
 # -----------------------------------------------------------------------------
 input_channel_select = None  # 0, 1, or None for all S1 channels
@@ -108,15 +131,18 @@ if arm not in ARM_CONFIG:
 strip_norm_from_D = ARM_CONFIG[arm]["strip_norm"]
 use_mismatch = ARM_CONFIG[arm]["mismatch"]
 
-epochs = int(os.environ.get("EPOCHS", 20))
-batch_size = 16
+epochs = int(os.environ.get("EPOCHS", 20))   # fold mode derives it from TOTAL_STEPS
+# BATCH_SIZE exists for CPU smoke tests only; every real run uses 16.
+batch_size = int(os.environ.get("BATCH_SIZE", 16))
 
 # G and D start with the same LR.
 # lr = 1e-4
 
 # Separate learning rates
 lr_G = 1e-4
-lr_D = 5e-5   # D was winning outright; handicap it
+LR_D_CORE = 5e-5
+# LR_D=2e-4 is the plan's discriminator-LR check (section 6); the core runs keep 5e-5.
+lr_D = float(os.environ.get("LR_D", LR_D_CORE))   # D was winning outright; handicap it
 
 # -----------------------------------------------------------------------------
 # Warmup and update ratio
@@ -146,13 +172,18 @@ set_lrs_on_resume  = None
 # A stale checkpoint with epoch + 1 >= epochs makes the training loop a silent no-op.
 allow_resume = False
 
-data_dir = "dataset_all_seasons_scenesplit"
+data_dir = os.environ.get("DATA_DIR", "dataset_all_seasons_scenesplit")   # override: smoke tests
 
 model_name = "pix2pix"
 # Seed is in the directory name: the finals run the same arm at 42/43/44 and would
 # otherwise overwrite each other.
-run_name = f"arm_{arm}_s{seed}{bands.RUN_SUFFIX}"
-save_dir = f"trained_{run_name}/{model_name}"
+lr_d_tag = "" if lr_D == LR_D_CORE else f"_lrD{lr_D:g}"
+if cv_mode:
+    run_name = f"cv_f{fold}_{arm}_s{seed}{lr_d_tag}{bands.RUN_SUFFIX}"
+    save_dir = os.path.join(os.environ.get("CV_ROOT", "trained_cv"), run_name, model_name)
+else:
+    run_name = f"arm_{arm}_s{seed}{lr_d_tag}{bands.RUN_SUFFIX}"
+    save_dir = f"trained_{run_name}/{model_name}"
 
 
 # -----------------------------------------------------------------------------
@@ -171,7 +202,8 @@ grad_probe_every = 200
 
 # Keep a snapshot every N epochs so post-hoc diagnostics can compare early vs late
 # training. Best-model files alone only ever show the converged state. 0 disables.
-checkpoint_every = 5
+# Fold mode: every 10 epochs (35 runs x ~56 epochs; every 5 would cost ~2 GB per run).
+checkpoint_every = 10 if cv_mode else 5
 
 # Fixed validation patches for the per-epoch probe, identical across arms.
 probe_n = 128
@@ -208,10 +240,11 @@ rgb_indices = tuple(bands.indices(bands.RGB))
 # -----------------------------------------------------------------------------
 # Best checkpoint behavior
 # -----------------------------------------------------------------------------
+# Fold mode keeps only best-inner-val L1 (monitoring); scoring always uses the final weights.
 save_best_by_val_l1 = True
-save_best_by_val_ssim = True
-save_best_by_val_lpips = True
-save_best_by_val_total = True
+save_best_by_val_ssim = not cv_mode
+save_best_by_val_lpips = not cv_mode
+save_best_by_val_total = not cv_mode
 
 # Which validation metric drives the LR scheduler.
 # Options: "val_l1" or "val_total"
@@ -235,18 +268,31 @@ else:
 # -----------------------------------------------------------------------------
 print("Loading data")
 
-train_loader, val_loader = get_train_val_loaders(
-    train_data_folder=data_dir,
-    val_data_folder=data_dir,
-    batch_size=batch_size,
-    channel_select=input_channel_select,
-    drop_last=True,   # a ragged final batch gives noisy BatchNorm statistics
-    return_index=use_mismatch,
-    # Two persistent loaders per run, so concurrent runs multiply this. Lower it when
-    # several finals share one machine.
-    num_workers=int(os.environ.get("NUM_WORKERS", 16)),
-    y_select=None if bands.N_BANDS == 13 else bands.SRC,
-)
+if cv_mode:
+    import folds
+    train_loader, val_loader = folds.fold_loaders(
+        fold, batch_size=batch_size, seed=seed, channel_select=input_channel_select,
+        y_select=None if bands.N_BANDS == 13 else bands.SRC,
+        num_workers=int(os.environ.get("NUM_WORKERS", 16)), data_dir=data_dir)
+    steps_per_epoch = len(train_loader)
+    epochs = -(-total_steps // steps_per_epoch)          # ceil: last epoch is partial
+    print(f"[FOLD {fold}] train {len(train_loader.dataset)} patches, inner_val "
+          f"{len(val_loader.dataset)}; {steps_per_epoch} steps per epoch, {total_steps} steps "
+          f"= {epochs} epochs (last partial); constant LR to step {total_steps - decay_steps}, "
+          f"linear decay over the last {decay_steps}")
+else:
+    train_loader, val_loader = get_train_val_loaders(
+        train_data_folder=data_dir,
+        val_data_folder=data_dir,
+        batch_size=batch_size,
+        channel_select=input_channel_select,
+        drop_last=True,   # a ragged final batch gives noisy BatchNorm statistics
+        return_index=use_mismatch,
+        # Two persistent loaders per run, so concurrent runs multiply this. Lower it when
+        # several finals share one machine.
+        num_workers=int(os.environ.get("NUM_WORKERS", 16)),
+        y_select=None if bands.N_BANDS == 13 else bands.SRC,
+    )
 
 monitor_batch = next(iter(val_loader))
 monitor_batch_X = monitor_batch[0][:8].cpu()
@@ -275,13 +321,20 @@ print(bands.describe())
 assert channels_out == len(bands.LAYOUT), (
     f"loader yields {channels_out} target bands, layout expects {len(bands.LAYOUT)}")
 assert [bands.LAYOUT[i] for i in rgb_indices] == list(bands.RGB), rgb_indices
-_raw = np.load(os.path.join(data_dir, "y_val.npy"), mmap_mode="r")
+if cv_mode:
+    _ds = val_loader.dataset
+    _src_split = _ds.rows["source_split"][0]
+    _src_row = int(_ds.rows["source_row"][0])
+else:
+    _src_split, _src_row = "val", 0
+_raw = np.load(os.path.join(data_dir, f"y_{_src_split}.npy"), mmap_mode="r")
 for _k, _src in enumerate(bands.SRC):
-    assert np.array_equal(np.asarray(_raw[0, ..., _src]),
+    assert np.array_equal(np.asarray(_raw[_src_row, ..., _src]),
                           val_loader.dataset[0][1][..., _k].numpy()), (
         f"layout channel {_k} ({bands.LAYOUT[_k]}) is not raw channel {_src}")
 del _raw
-print(f"[BANDS] verified {len(bands.SRC)} target channels against y_val.npy")
+print(f"[BANDS] verified {len(bands.SRC)} target channels against y_{_src_split}.npy "
+      f"row {_src_row}")
 
 
 from mymodels.cp2pwrapper import Pix2PixWrapper
@@ -291,6 +344,12 @@ from models.networks import define_D, GANLoss, init_net, apply_spectral_norm
 # -----------------------------------------------------------------------------
 # Models
 # -----------------------------------------------------------------------------
+if cv_mode:
+    # Pairing: initial weights depend on the seed only, not on what drew random numbers
+    # before this point (loader iterators, probes).
+    torch.manual_seed(seed)
+    torch.cuda.manual_seed_all(seed)
+
 netG = Pix2PixWrapper(
     in_channels=channels_in,
     out_channels=channels_out,
@@ -318,6 +377,21 @@ if use_spectral_norm:
     netD = apply_spectral_norm(netD)
 
 netD = netD.to(device)
+
+
+def state_fingerprint(net):
+    """sha1 over every tensor of a state dict, in key order (pairing check across arms)."""
+    import hashlib
+    h = hashlib.sha1()
+    for k, v in net.state_dict().items():
+        h.update(k.encode())
+        h.update(v.detach().cpu().contiguous().numpy().tobytes())
+    return h.hexdigest()
+
+
+init_fingerprint = {"G": state_fingerprint(netG), "D": state_fingerprint(netD)}
+print(f"[PAIRING] initial weights sha1: G {init_fingerprint['G'][:12]}, "
+      f"D {init_fingerprint['D'][:12]}")
 
 
 # -----------------------------------------------------------------------------
@@ -364,7 +438,16 @@ optimizer_D = torch.optim.Adam(netD.parameters(), lr=lr_D, betas=(0.5, 0.999))
 scheduler_G = None
 scheduler_D = None
 
-if linear_decay_start_epoch is not None:
+if cv_mode:
+    def _step_factor(e):
+        """e = number of updates already made (LambdaLR's counter), so update t = e + 1."""
+        return min(1.0, (total_steps - e) / decay_steps)
+
+    # Stepped once per optimizer update, not per epoch.
+    scheduler_G = torch.optim.lr_scheduler.LambdaLR(optimizer_G, _step_factor)
+    scheduler_D = torch.optim.lr_scheduler.LambdaLR(optimizer_D, _step_factor)
+
+elif linear_decay_start_epoch is not None:
     def _linear_factor(e):
         """e is 0-based; constant until the start epoch, then linear to zero at `epochs`."""
         first = linear_decay_start_epoch - 1
@@ -468,19 +551,27 @@ check_arm_networks()
 # Fixed probe patches. Sliced from the memmaps, never through a DataLoader: creating
 # a loader iterator draws from the global RNG and would shift the training shuffle.
 # -----------------------------------------------------------------------------
-probe = load_probe(data_dir, "val", n=probe_n, channel_select=input_channel_select)
+if cv_mode:
+    from arm_probe import load_probe_fold
+    probe = load_probe_fold(fold, n=probe_n, channel_select=input_channel_select,
+                            data_dir=data_dir)
+else:
+    probe = load_probe(data_dir, "val", n=probe_n, channel_select=input_channel_select)
 
 probe_scores_dir = os.path.join(save_dir, "probe_scores")
 os.makedirs(probe_scores_dir, exist_ok=True)
 
-print(f"[PROBE] {len(probe['indices'])} fixed val patches, "
+print(f"[PROBE] {len(probe['indices'])} fixed {'inner_val' if cv_mode else 'val'} patches, "
       f"{probe['n_scenes']} scenes, "
       f"{probe['same_scene_violations']} same-scene SAR violations")
 
 # Scene id per training patch, used only to report how often roll(1) pairs a patch with
 # one from its own scene. Such a pair is a weak negative, not a wrong one.
-train_scenes = (_load_scene_ids(data_dir, "train", len(train_loader.dataset))
-                if use_mismatch else None)
+if cv_mode:
+    train_scenes = train_loader.dataset.scenes if use_mismatch else None
+else:
+    train_scenes = (_load_scene_ids(data_dir, "train", len(train_loader.dataset))
+                    if use_mismatch else None)
 
 
 # -----------------------------------------------------------------------------
@@ -546,7 +637,22 @@ config = {
     "rgb_indices": rgb_indices,
     "input_channel_select": input_channel_select,
     "s2_bands": list(bands.LAYOUT),
+    "cv_mode": cv_mode,
+    "fold": fold,
+    "init_fingerprint": init_fingerprint,
 }
+if cv_mode:
+    config.update({
+        "total_steps": total_steps, "decay_steps": decay_steps,
+        "constant_lr_steps": total_steps - decay_steps,
+        "schedule": "update t (1-based) uses lr * min(1, (T - t + 1) / D)",
+        "steps_per_epoch": steps_per_epoch, "epochs_derived": epochs,
+        "manifest_sha256": folds.MANIFEST_SHA256,
+        "train_patches": len(train_loader.dataset),
+        "inner_val_patches": len(val_loader.dataset),
+        "probe_manifest_rows": [int(v) for v in probe["manifest_rows"]],
+        "early_abort": "disabled in fold mode (plan 8.5); condition logged as d_collapse_flag",
+    })
 
 with open(os.path.join(save_dir, "config.json"), "w") as f:
     json.dump(config, f, indent=2)
@@ -613,6 +719,12 @@ history = {
     # LR
     "lr_G": [],
     "lr_D": [],
+
+    # Fold mode: updates so far, sha1 of the epoch's batch order (pairing check), and
+    # whether the old early-abort condition held (logged, never acted on).
+    "step": [],
+    "batch_order_sha1": [],
+    "d_collapse_flag": [],
 }
 
 
@@ -1053,6 +1165,8 @@ for epoch in tqdm(range(start_epoch, epochs), desc="Training", unit="epoch", pos
     grad_ratio_param_sum = 0.0
 
     num_samples_seen = 0
+    import hashlib
+    order_hash = hashlib.sha1()
 
     with tqdm(
         train_loader,
@@ -1063,14 +1177,16 @@ for epoch in tqdm(range(start_epoch, epochs), desc="Training", unit="epoch", pos
     ) as batch_pbar:
 
         for batch in batch_pbar:
-            if use_mismatch:
+            if len(batch) == 3:
                 real_A, real_B, batch_idx = batch
+                order_hash.update(batch_idx.numpy().astype(np.int64).tobytes())
+            else:
+                real_A, real_B = batch
+            if use_mismatch:
                 partner = batch_idx.roll(1, 0)
                 same_scene_sum += sum(
                     train_scenes[int(a)] == train_scenes[int(b)]
                     for a, b in zip(batch_idx.tolist(), partner.tolist()))
-            else:
-                real_A, real_B = batch
 
             real_A = real_A.to(device)
             real_B = real_B.to(device)
@@ -1280,6 +1396,11 @@ for epoch in tqdm(range(start_epoch, epochs), desc="Training", unit="epoch", pos
                 if lpips_val_for_log is not None:
                     running_LPIPS_metric += lpips_val_for_log.item()
 
+            if cv_mode:
+                # Per-update schedule: the next update (G and D) uses factor(global_step).
+                scheduler_G.step()
+                scheduler_D.step()
+
             denom_g = max(1, g_steps_per_iter)
 
             avg_G_total = running_G_total / denom_g
@@ -1327,6 +1448,9 @@ for epoch in tqdm(range(start_epoch, epochs), desc="Training", unit="epoch", pos
                     "lrD": f"{optimizer_D.param_groups[0]['lr']:.2e}",
                 }
             )
+
+            if cv_mode and global_step >= total_steps:
+                break
 
     # ---------------------------
     # Train epoch averages
@@ -1507,6 +1631,12 @@ for epoch in tqdm(range(start_epoch, epochs), desc="Training", unit="epoch", pos
     history["lr_G"].append(current_lr_G)
     history["lr_D"].append(current_lr_D)
 
+    d_collapse = bool(lambda_GAN > 0 and (epoch + 1) >= early_abort_epoch
+                      and train_D_out_fake < early_abort_d_out_fake)
+    history["step"].append(global_step)
+    history["batch_order_sha1"].append(order_hash.hexdigest())
+    history["d_collapse_flag"].append(d_collapse)
+
 
     # -----------------------------------------------------------------------------
     # Console/log output
@@ -1529,7 +1659,8 @@ for epoch in tqdm(range(start_epoch, epochs), desc="Training", unit="epoch", pos
         f"Val L1: {val_l1:.6f} | "
         f"Val total: {val_total:.6f} | "
         f"LR_G: {current_lr_G:.2e} | "
-        f"LR_D: {current_lr_D:.2e}"
+        f"LR_D: {current_lr_D:.2e} | "
+        f"step: {global_step}"
     )
 
     if val_ssim is not None:
@@ -1605,8 +1736,9 @@ for epoch in tqdm(range(start_epoch, epochs), desc="Training", unit="epoch", pos
         save_best_models("val_l1")
 
         # Legacy names for compatibility with your old workflow
-        torch.save(netG.state_dict(), os.path.join(save_dir, f"{model_name}_best_netG.pth"))
-        torch.save(netD.state_dict(), os.path.join(save_dir, f"{model_name}_best_netD.pth"))
+        if not cv_mode:
+            torch.save(netG.state_dict(), os.path.join(save_dir, f"{model_name}_best_netG.pth"))
+            torch.save(netD.state_dict(), os.path.join(save_dir, f"{model_name}_best_netD.pth"))
 
         tqdm.write(f"[BEST] New best Val L1: {best_val_l1:.6f}")
         logger.info(f"[BEST] New best Val L1: {best_val_l1:.6f}")
@@ -1649,9 +1781,11 @@ for epoch in tqdm(range(start_epoch, epochs), desc="Training", unit="epoch", pos
 
     # An observer D is expected to win outright: G gets no adversarial gradient, so it
     # never learns to fool it. Aborting there would truncate the 18-20 metric window.
-    if (lambda_GAN > 0
-            and (epoch + 1) >= early_abort_epoch
-            and train_D_out_fake < early_abort_d_out_fake):
+    # Fold mode never aborts (plan 8.5); d_collapse_flag records the condition instead.
+    if d_collapse and cv_mode:
+        logger.info(f"[D-COLLAPSE FLAG] D_out_fake {train_D_out_fake:.5f} < "
+                    f"{early_abort_d_out_fake} at epoch {epoch + 1}; run continues (fold mode)")
+    elif d_collapse:
         msg = (f"[ABORT] arm {arm}: D_out_fake {train_D_out_fake:.5f} < "
                f"{early_abort_d_out_fake} at epoch {epoch + 1}; this arm has failed.")
         tqdm.write(msg)
@@ -1665,6 +1799,26 @@ for epoch in tqdm(range(start_epoch, epochs), desc="Training", unit="epoch", pos
 save_history_csv()
 save_history_json()
 save_detailed_training_plots()
+
+if cv_mode:
+    # Scoring uses these final weights, never a best-on-validation checkpoint.
+    torch.save(netG.state_dict(), os.path.join(save_dir, f"{model_name}_final_netG.pth"))
+    torch.save(netD.state_dict(), os.path.join(save_dir, f"{model_name}_final_netD.pth"))
+    done = {
+        "run_name": run_name, "fold": fold, "arm": arm, "seed": seed, "lr_D": lr_D,
+        "steps_done": global_step, "total_steps": total_steps,
+        "complete": global_step == total_steps,
+        "last_update_lr_G": lr_G * _step_factor(global_step - 1),
+        "lr_G_after_last_update": optimizer_G.param_groups[0]["lr"],
+        "init_fingerprint": init_fingerprint,
+        "batch_order_sha1": history["batch_order_sha1"],
+        "d_collapse_epochs": [e for e, f in zip(history["epoch"], history["d_collapse_flag"]) if f],
+        "final_weights": f"{model_name}_final_netG.pth",
+    }
+    with open(os.path.join(save_dir, "run_complete.json"), "w") as f:
+        json.dump(done, f, indent=2)
+    if not done["complete"]:
+        print(f"[WARN] run stopped at step {global_step} of {total_steps}")
 
 print("\nTraining finished.")
 print(f"Saved outputs in: {save_dir}")
