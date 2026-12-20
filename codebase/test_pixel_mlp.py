@@ -168,6 +168,80 @@ def main():
         ok("subset runs merge into the summary files", len(rows) == 5 and len(js["fits"]) == 5)
         code, _ = run(tmp, man, pix, out, FOLDS="0", SEEDS="7")
         ok("seeds outside 42/43/44 are refused", code != 0)
+
+        # --- held-out synthetic set: fresh pixels, same formula, never fitted or selected on
+        rng = np.random.default_rng(99)
+        n_h = 20000
+        xh = rng.uniform(-1, 1, (n_h, 2)).astype(np.float32)
+        sh = rng.integers(0, 4, n_h)
+        yh = (target(xh, sh) + rng.normal(0, 0.02, (n_h, 13))).astype(np.float32)
+        names_h = [SEASONS[i] for i in sh]
+        m_sar, meta_sar = pm.load_npz(os.path.join(out, "mlp_sar_f0_s42.npz"))
+        m_ss, meta_ss = pm.load_npz(os.path.join(out, "mlp_sar_season_f0_s42.npz"))
+        h_sar = float(np.abs(pm.predict(m_sar, meta_sar, xh[:, None, :], names_h)[:, 0] - yh).mean())
+        h_ss = float(np.abs(pm.predict(m_ss, meta_ss, xh[:, None, :], names_h)[:, 0] - yh).mean())
+        h_oracle = float(np.abs(yh - target_with_offset(xh, np.zeros(n_h))).mean())
+        ok("held-out: sar MLP within 0.005 of the no-season optimum",
+           abs(h_sar - h_oracle) < 0.005, f"{h_sar:.4f} vs {h_oracle:.4f}")
+        ok("held-out: sar_season MLP within 0.005 of the noise floor",
+           abs(h_ss - noise_floor) < 0.005, f"{h_ss:.4f} vs {noise_floor:.4f}")
+
+        # --- selection and reshuffling, observed pass by pass (in-process, CPU)
+        import torch
+        PXa = np.load(os.path.join(pix, "pixel_sample_X.npy"), mmap_mode="r")
+        PYa = np.load(os.path.join(pix, "pixel_sample_y.npy"), mmap_mode="r")
+        tr_t, _, _ = pm.load_role(0, "train", PXa, PYa, "cpu")
+        va_t, _, _ = pm.load_role(0, "inner_val", PXa, PYa, "cpu")
+        seen = []
+
+        def record(p, model, val, perm):
+            seen.append((p, {k: v.clone() for k, v in model.state_dict().items()}, val,
+                         perm.clone()))
+
+        model, res = pm.fit(tr_t, va_t, "sar", 42, "cpu", on_pass=record)
+        best = res["best_pass"]
+        final = model.state_dict()
+        same = lambda a, b: all(torch.equal(a[k], b[k]) for k in a)      # noqa: E731
+        ok("returned weights are the best pass's weights",
+           same(final, seen[best - 1][1]), f"best pass {best} of {res['passes_run']}")
+        ok("... and not the last pass's (whose L1 differs)",
+           best == res["passes_run"] or (not same(final, seen[-1][1])
+                                         and seen[-1][2] != seen[best - 1][2]))
+        ok("best pass = first minimum of the observed inner-val curve",
+           best == int(np.argmin([s[2] for s in seen])) + 1
+           and [s[2] for s in seen] == res["val_curve"])
+        ok("fit stopped exactly 3 passes after the best (or at 20)",
+           len(seen) == res["passes_run"] and (len(seen) - best == 3 or len(seen) == 20))
+        n_tr = len(tr_t[0])
+        ok("each pass is a fresh permutation of all training pixels",
+           all(torch.equal(torch.sort(s[3]).values, torch.arange(n_tr)) for s in seen)
+           and all(not torch.equal(seen[i][3], seen[i + 1][3]) for i in range(len(seen) - 1)))
+
+        # --- the still-improving flag, forced by a 2-pass limit inside this test only
+        # (pass 2 is clearly better than pass 1 here, so the flag must be raised)
+        saved_limit = pm.SETTINGS["max_passes"]
+        try:
+            pm.SETTINGS["max_passes"] = 2
+            seen.clear()
+            _, res3 = pm.fit(tr_t, va_t, "sar", 42, "cpu", on_pass=record)
+            curve3 = [s[2] for s in seen]
+            ok("forced limit: last pass strictly best (precondition)",
+               len(curve3) == 2 and curve3[1] < curve3[0], f"curve {[round(v, 5) for v in curve3]}")
+            ok("forced limit: run stops at the limit, not extended", res3["passes_run"] == 2)
+            ok("forced limit: flag raised", res3["still_improving_at_limit"] is True
+               and res3["best_pass"] == 2)
+            out3 = os.path.join(tmp, "out3")
+            pm.PIXEL_DIR, pm.OUT_DIR = pix, out3
+            os.environ.update(FOLDS="0", SEEDS="42", VARIANTS="sar")
+            pm.main()
+            r3 = list(csv.DictReader(open(os.path.join(out3, "mlp_fits.csv"))))
+            j3 = json.load(open(os.path.join(out3, "mlp_fits.json")))["fits"]["mlp_sar_f0_s42"]
+            ok("forced limit: flag reaches mlp_fits.csv and mlp_fits.json",
+               r3[0]["still_improving_at_limit"] == "1" and r3[0]["passes_run"] == "2"
+               and j3["still_improving_at_limit"] is True)
+        finally:
+            pm.SETTINGS["max_passes"] = saved_limit
+        ok("real limit restored to 20", pm.SETTINGS["max_passes"] == 20)
     finally:
         shutil.rmtree(tmp, ignore_errors=True)
         print(f"\n{'ALL PASS' if results and all(results) else 'FAILURES'}: "

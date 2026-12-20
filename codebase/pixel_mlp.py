@@ -98,8 +98,11 @@ def mean_l1(model, x, y, s, variant):
     return tot / (len(x) * y.shape[1])
 
 
-def fit(train, val, variant, seed, device):
-    """train / val: (x, y, season_code) tensors on device. Returns weights and curves."""
+def fit(train, val, variant, seed, device, on_pass=None):
+    """train / val: (x, y, season_code) tensors on device. Returns weights and curves.
+
+    on_pass(pass, model, inner_val_l1, perm), if given, is called after every pass (tests
+    use it to check selection and reshuffling); it must not modify the model."""
     import torch
     torch.manual_seed(seed)
     model = build(variant).to(device)
@@ -122,6 +125,8 @@ def fit(train, val, variant, seed, device):
         model.eval()
         train_curve.append(run / n)
         val_curve.append(mean_l1(model, *val, variant))
+        if on_pass is not None:
+            on_pass(p, model, val_curve[-1], perm)
         best, stop, still = stop_state(val_curve)
         if best == p:
             best_state = {k: v.detach().cpu().clone() for k, v in model.state_dict().items()}
@@ -250,7 +255,8 @@ def main():
                              "seconds": round(time.time() - t0, 1)})
                 curves[name] = {k2: res[k2] for k2 in ("val_curve", "train_curve", "best_pass",
                                                        "passes_run", "still_improving_at_limit")}
-                flag = "  FLAG: still improving at the 20-pass limit (not extended)" \
+                flag = (f"  FLAG: still improving at the {SETTINGS['max_passes']}-pass limit "
+                        "(not extended)") \
                     if res["still_improving_at_limit"] else ""
                 print(f"  {name}: best pass {res['best_pass']} of {res['passes_run']}, inner-val "
                       f"L1 {res['best_inner_val_l1']:.5f}, {time.time() - t0:.0f} s{flag}")

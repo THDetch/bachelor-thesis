@@ -17,5 +17,25 @@
   [PASS] another seed gives different weights
   [PASS] subset runs merge into the summary files
   [PASS] seeds outside 42/43/44 are refused
+  [PASS] held-out: sar MLP within 0.005 of the no-season optimum  (0.1997 vs 0.1996)
+  [PASS] held-out: sar_season MLP within 0.005 of the noise floor  (0.0164 vs 0.0160)
+  [PASS] returned weights are the best pass's weights  (best pass 5 of 8)
+  [PASS] ... and not the last pass's (whose L1 differs)
+  [PASS] best pass = first minimum of the observed inner-val curve
+  [PASS] fit stopped exactly 3 passes after the best (or at 20)
+  [PASS] each pass is a fresh permutation of all training pixels
+  [PASS] forced limit: last pass strictly best (precondition)  (curve [0.20183, 0.19998])
+  [PASS] forced limit: run stops at the limit, not extended
+  [PASS] forced limit: flag raised
+device cpu; settings {"hidden": 64, "depth": 3, "activation": "relu", "output": "tanh", "n_out": 13, "loss": "l1", "optimizer": "adam", "lr": 0.001, "batch": 4096, "max_passes": 2, "patience": 3, "selection": "lowest mean inner-val L1 over 13 bands, first minimum", "seeds": [42, 43, 44]}
+pixel sample: 1000 px per patch, seed 1
 
-ALL PASS: 19/19
+outer 0: train 120 patches / 120,000 px, inner_val 40 / 40,000 px
+  mlp_sar_f0_s42: best pass 2 of 2, inner-val L1 0.19998, 0 s  FLAG: still improving at the 2-pass limit (not extended)
+
+1 fits; flagged still improving at the limit: 1
+  sar fold 0 seed 42
+  [PASS] forced limit: flag reaches mlp_fits.csv and mlp_fits.json
+  [PASS] real limit restored to 20
+
+ALL PASS: 31/31
