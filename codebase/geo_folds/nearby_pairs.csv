@@ -1,0 +1,14 @@
+scene_a,scene_b,fold_a,fold_b,min_distance_m,max_thickness_m
+ROIs1158_spring_147,ROIs1868_summer_137,2,1,4426.7,0.0
+ROIs1158_spring_146,ROIs1868_summer_121,3,2,6212.7,0.0
+ROIs1158_spring_146,ROIs1970_fall_107,3,2,8652.0,0.0
+ROIs1868_summer_121,ROIs1970_fall_104,2,4,8965.6,0.0
+ROIs1970_fall_148,ROIs2017_winter_138,1,0,14284.8,0.0
+ROIs1970_fall_120,ROIs1970_fall_148,0,1,16945.4,0.0
+ROIs1868_summer_14,ROIs2017_winter_126,3,0,31790.8,0.0
+ROIs1868_summer_102,ROIs2017_winter_146,4,1,38398.8,0.0
+ROIs1158_spring_119,ROIs1158_spring_124,0,3,41658.2,0.0
+ROIs1868_summer_121,ROIs1868_summer_147,2,4,42343.7,0.0
+ROIs1868_summer_127,ROIs2017_winter_130,1,4,47213.7,0.0
+ROIs1868_summer_147,ROIs1970_fall_141,4,3,47540.0,0.0
+ROIs1158_spring_101,ROIs1868_summer_113,1,0,49793.4,0.0

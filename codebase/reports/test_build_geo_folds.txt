@@ -1,0 +1,31 @@
+temporary folder: /tmp/geo_folds_test_lzuxu4sh
+  [PASS] builder exits 0
+  [PASS] builder assertions all pass
+  [PASS] all deliverable files written  ([])
+  [PASS] readable report written
+  [PASS] footprints cover all patches, selected flag right  (900 rows, 400 selected)
+  [PASS] planted overlaps share a group
+  [PASS] touching / nearby scenes stay separate
+  [PASS] 100 scenes in 94 groups  (94 groups)
+  [PASS] A: 64 overlapping patch pairs, max fraction 0.6475  (64 pairs, 0.64752)
+  [PASS] B: chain ends not linked directly, 2,880 m apart  (2880.0)
+  [PASS] C: 5 m strip below tolerance, distance 0  (thickness 5.0)
+  [PASS] D: 50 m strip linked  (thickness 50.0)
+  [PASS] E: overlap across UTM zones found  (max fraction 0.79908)
+  [PASS] F: 2 km gap not linked, distance 2000 m  (2000.0)
+  [PASS] G: overlap through unselected patches only  (7 pairs)
+  [PASS] manifest has every selected patch once
+  [PASS] groups whole within folds
+  [PASS] each patch is test in exactly its own fold
+  [PASS] outer 0: inner_val 10.0% of training portion
+  [PASS] outer 1: inner_val 10.0% of training portion
+  [PASS] outer 2: inner_val 10.0% of training portion
+  [PASS] outer 3: inner_val 10.0% of training portion
+  [PASS] outer 4: inner_val 10.0% of training portion
+  [PASS] source rows index the pairs CSVs
+  [PASS] summary: 11 scenes overlap, 6 pairs, 1 touching  ({"scenes": 100, "scenes_with_overlap": 11, "overlapping_scene_pairs": 6, "overlapping_scene_pairs_by_season_pair": {"fall-winter": 2, "spring-fall": 2, "spring-winter": 1, "summer-winter": 1}, "cross_)
+  [PASS] composition has seasons, IGBP and S2 proxy
+  [PASS] second run uses the header cache
+  [PASS] assignment is deterministic
+
+ALL PASS: 28/28

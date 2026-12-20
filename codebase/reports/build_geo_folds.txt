@@ -1,0 +1,76 @@
+SEN12MS_DIR /home/dll1801/mdpi_manuscript/datasets/SEN12MS
+DATA_DIR    /home/dll1801/mdpi_manuscript/code/bachelor-thesis/codebase/dataset_all_seasons_scenesplit
+OUT_DIR     /home/dll1801/mdpi_manuscript/code/bachelor-thesis/codebase/geo_folds
+SEED 20261220, TOL_M 10 m, NEAR_KM 50, folds 5, inner 10%
+
+=== 1. patch headers ===
+  180662 S1 patches in 252 scenes; per season {'spring': 40883, 'summer': 45753, 'fall': 62201, 'winter': 31825}; tif files with other names skipped: 0
+  patch sizes (px): {(256, 256): 180662}; EPSG codes: 59; scenes with patches in more than one CRS: 0
+  [PASS] every selected patch has a raw header  {"selected": 32000, "missing": 0, "example": null}
+  [PASS] selected patches are unique  {"duplicates": 0}
+
+=== 2. footprint overlap (all patches) ===
+  scene pairs within 50 km (enclosing caps): 38
+  scene pairs within 50 km: 30; overlapping (thicker than 10 m): 10; touching below tolerance: 0
+  geographic groups: 242; scenes per group {1: 232, 2: 10}; largest group 330 selected patches
+
+=== 3. outer folds ===
+  target per fold and season: [1600.0, 1600.0, 1600.0, 1600.0]
+  fold 0:   6401 patches, per season [1600, 1600, 1600, 1601], deviation [0.0, 0.0, 0.0, 0.1] %, groups 48
+  fold 1:   6399 patches, per season [1600, 1600, 1600, 1599], deviation [0.0, 0.0, 0.0, -0.1] %, groups 49
+  fold 2:   6400 patches, per season [1600, 1600, 1600, 1600], deviation [0.0, 0.0, 0.0, 0.0] %, groups 48
+  fold 3:   6400 patches, per season [1600, 1600, 1600, 1600], deviation [0.0, 0.0, 0.0, 0.0] %, groups 49
+  fold 4:   6400 patches, per season [1600, 1600, 1600, 1600], deviation [0.0, 0.0, 0.0, 0.0] %, groups 48
+  outer 0: inner_val 2560 patches (10.0% of the training portion), per season [640, 640, 640, 640], 21 groups
+  outer 1: inner_val 2560 patches (10.0% of the training portion), per season [640, 640, 640, 640], 22 groups
+  outer 2: inner_val 2561 patches (10.0% of the training portion), per season [640, 640, 640, 641], 21 groups
+  outer 3: inner_val 2561 patches (10.0% of the training portion), per season [640, 640, 640, 641], 20 groups
+  outer 4: inner_val 2560 patches (10.0% of the training portion), per season [640, 640, 640, 640], 21 groups
+
+=== 4. assertions ===
+  [PASS] every selected patch is in exactly one fold  {"selected": 32000}
+  [PASS] per outer fold, each selected patch has exactly one role
+  [PASS] every scene lies in one fold
+  [PASS] every geographic group lies in one fold
+  [PASS] no overlapping scene pair spans two folds  {"violations": []}
+  [PASS] no overlapping patch pair (all patches) spans two folds  {"overlapping_patch_pairs": 42919, "spanning": 0}
+  [PASS] outer 0: test, inner_val and train share no ground  {"violations": []}
+  [PASS] outer 1: test, inner_val and train share no ground  {"violations": []}
+  [PASS] outer 2: test, inner_val and train share no ground  {"violations": []}
+  [PASS] outer 3: test, inner_val and train share no ground  {"violations": []}
+  [PASS] outer 4: test, inner_val and train share no ground  {"violations": []}
+  [PASS] fold sizes add up to the selected patches  {"folds": 32000, "selected": 32000}
+  [PASS] every fold within 10% of its per-season target  {"max_relative_deviation": 0.0006}
+  [PASS] inner validation between 8% and 12% of each training portion  {"max_abs_deviation": 0.0}
+
+=== 5. dataset-wide overlap (all SEN12MS patches) ===
+  scenes overlapping another scene: 20 of 252
+  overlapping scene pairs by season pair: {'fall-fall': 1, 'fall-winter': 3, 'spring-fall': 3, 'spring-winter': 1, 'summer-fall': 1, 'summer-winter': 1}
+  patches overlapping a patch of another scene: 6661 of 180662 (3.7%); selected: 1134 of 32000
+  old scene split, overlapping pairs by split pair: {'test-train': 3, 'train-train': 7}  (check_data_integrity.py found test-train 3, train-train 7 on selected patches, 1% area rule)
+
+=== 6. composition (reported, not used for assignment) ===
+  IGBP tiles not found (e.g. /home/dll1801/mdpi_manuscript/datasets/SEN12MS/ROIs1868_summer_lc/lc_139/ROIs1868_summer_lc_139_p609.tif); skipped
+  outer_fold       role    patches     scenes     groups   n_spring   n_summer     n_fall   n_winter
+           0       test       6401         51         48       1600       1600       1600       1601
+           0  inner_val       2560         21         21        640        640        640        640
+           0      train      23039        180        173       5760       5760       5760       5759
+           1       test       6399         51         49       1600       1600       1600       1599
+           1  inner_val       2560         22         22        640        640        640        640
+           1      train      23041        179        171       5760       5760       5760       5761
+           2       test       6400         50         48       1600       1600       1600       1600
+           2  inner_val       2561         22         21        640        640        640        641
+           2      train      23039        180        173       5760       5760       5760       5759
+           3       test       6400         50         49       1600       1600       1600       1600
+           3  inner_val       2561         21         20        640        640        640        641
+           3      train      23039        181        173       5760       5760       5760       5759
+           4       test       6400         50         48       1600       1600       1600       1600
+           4  inner_val       2560         21         21        640        640        640        640
+           4      train      23040        181        173       5760       5760       5760       5760
+  S2 proxy (test role per fold): f0 11/33/36/19; f1 9/28/31/32; f2 7/23/39/31; f3 11/26/35/28; f4 8/27/26/40  (water/dense/sparse/bare %)
+
+=== 7. nearby scenes in different folds ===
+  scenes by distance to the nearest scene of another fold: {'touching (<= tolerance)': 0, '0-1 km': 0, '1-5 km': 2, '5-20 km': 7, '20-50 km': 12, 'none within 50 km': 231}
+
+files in /home/dll1801/mdpi_manuscript/code/bachelor-thesis/codebase/geo_folds: assertions.json, fold_composition.csv, fold_manifest.csv, groups.csv, nearby_pairs.csv, patch_footprints.csv.gz, patch_overlaps.csv.gz, scene_pairs.csv, summary.json
+assertions: ALL PASS

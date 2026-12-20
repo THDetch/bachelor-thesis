@@ -1,0 +1,86 @@
+{
+  "all_passed": true,
+  "checks": [
+    {
+      "name": "every selected patch has a raw header",
+      "passed": true,
+      "selected": 32000,
+      "missing": 0,
+      "example": null
+    },
+    {
+      "name": "selected patches are unique",
+      "passed": true,
+      "duplicates": 0
+    },
+    {
+      "name": "every selected patch is in exactly one fold",
+      "passed": true,
+      "selected": 32000
+    },
+    {
+      "name": "per outer fold, each selected patch has exactly one role",
+      "passed": true
+    },
+    {
+      "name": "every scene lies in one fold",
+      "passed": true
+    },
+    {
+      "name": "every geographic group lies in one fold",
+      "passed": true
+    },
+    {
+      "name": "no overlapping scene pair spans two folds",
+      "passed": true,
+      "violations": []
+    },
+    {
+      "name": "no overlapping patch pair (all patches) spans two folds",
+      "passed": true,
+      "overlapping_patch_pairs": 42919,
+      "spanning": 0
+    },
+    {
+      "name": "outer 0: test, inner_val and train share no ground",
+      "passed": true,
+      "violations": []
+    },
+    {
+      "name": "outer 1: test, inner_val and train share no ground",
+      "passed": true,
+      "violations": []
+    },
+    {
+      "name": "outer 2: test, inner_val and train share no ground",
+      "passed": true,
+      "violations": []
+    },
+    {
+      "name": "outer 3: test, inner_val and train share no ground",
+      "passed": true,
+      "violations": []
+    },
+    {
+      "name": "outer 4: test, inner_val and train share no ground",
+      "passed": true,
+      "violations": []
+    },
+    {
+      "name": "fold sizes add up to the selected patches",
+      "passed": true,
+      "folds": 32000,
+      "selected": 32000
+    },
+    {
+      "name": "every fold within 10% of its per-season target",
+      "passed": true,
+      "max_relative_deviation": 0.0006
+    },
+    {
+      "name": "inner validation between 8% and 12% of each training portion",
+      "passed": true,
+      "max_abs_deviation": 0.0
+    }
+  ]
+}

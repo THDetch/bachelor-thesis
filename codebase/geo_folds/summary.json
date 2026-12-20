@@ -1,0 +1,207 @@
+{
+  "parameters": {
+    "SEN12MS_DIR": "/home/dll1801/mdpi_manuscript/datasets/SEN12MS",
+    "DATA_DIR": "dataset_all_seasons_scenesplit",
+    "seed": 20261220,
+    "tolerance_m": 10.0,
+    "near_km": 50.0,
+    "folds": 5,
+    "inner_fraction": 0.1,
+    "overlap_rule": "patches overlap when shared area / its longest extent > tolerance_m; scenes linked when any patches overlap; groups = connected components",
+    "balancing": "greedy largest group first to the fold with least added squared relative per-season deviation, then best single move or pairwise swap until no improvement; seed breaks ties (sha256)",
+    "headers_from_cache": false
+  },
+  "headers": {
+    "patches": 180662,
+    "per_season": {
+      "spring": 40883,
+      "summer": 45753,
+      "fall": 62201,
+      "winter": 31825
+    },
+    "scenes": 252,
+    "skipped_tif_files": 0,
+    "epsg_codes": 59,
+    "scenes_mixed_crs": [],
+    "patch_sizes_px": {
+      "256x256": 180662
+    }
+  },
+  "overlap": {
+    "scenes": 252,
+    "scenes_with_overlap": 20,
+    "overlapping_scene_pairs": 10,
+    "overlapping_scene_pairs_by_season_pair": {
+      "fall-fall": 1,
+      "fall-winter": 3,
+      "spring-fall": 3,
+      "spring-winter": 1,
+      "summer-fall": 1,
+      "summer-winter": 1
+    },
+    "cross_season_pairs": 9,
+    "patches_all": 180662,
+    "patches_overlapping_another_scene": 6661,
+    "selected": 32000,
+    "selected_overlapping_another_scene": 1134,
+    "touching_below_tolerance_pairs": 0,
+    "groups": 242,
+    "scenes_per_group": {
+      "1": 232,
+      "2": 10
+    },
+    "old_split_pairs_by_split_pair": {
+      "test-train": 3,
+      "train-train": 7
+    }
+  },
+  "folds": {
+    "target_per_season": [
+      1600.0,
+      1600.0,
+      1600.0,
+      1600.0
+    ],
+    "loads": [
+      [
+        1600,
+        1600,
+        1600,
+        1601
+      ],
+      [
+        1600,
+        1600,
+        1600,
+        1599
+      ],
+      [
+        1600,
+        1600,
+        1600,
+        1600
+      ],
+      [
+        1600,
+        1600,
+        1600,
+        1600
+      ],
+      [
+        1600,
+        1600,
+        1600,
+        1600
+      ]
+    ],
+    "max_relative_deviation": 0.000625,
+    "groups_per_fold": [
+      48,
+      49,
+      48,
+      49,
+      48
+    ]
+  },
+  "inner_validation": [
+    {
+      "outer_fold": 0,
+      "groups": 21,
+      "patches": 2560,
+      "per_season": [
+        640,
+        640,
+        640,
+        640
+      ],
+      "target_per_season": [
+        640.0,
+        640.0,
+        640.0,
+        639.9
+      ],
+      "share_of_training_portion": 0.10000390640259385
+    },
+    {
+      "outer_fold": 1,
+      "groups": 22,
+      "patches": 2560,
+      "per_season": [
+        640,
+        640,
+        640,
+        640
+      ],
+      "target_per_season": [
+        640.0,
+        640.0,
+        640.0,
+        640.1
+      ],
+      "share_of_training_portion": 0.09999609390258193
+    },
+    {
+      "outer_fold": 2,
+      "groups": 21,
+      "patches": 2561,
+      "per_season": [
+        640,
+        640,
+        640,
+        641
+      ],
+      "target_per_season": [
+        640.0,
+        640.0,
+        640.0,
+        640.0
+      ],
+      "share_of_training_portion": 0.1000390625
+    },
+    {
+      "outer_fold": 3,
+      "groups": 20,
+      "patches": 2561,
+      "per_season": [
+        640,
+        640,
+        640,
+        641
+      ],
+      "target_per_season": [
+        640.0,
+        640.0,
+        640.0,
+        640.0
+      ],
+      "share_of_training_portion": 0.1000390625
+    },
+    {
+      "outer_fold": 4,
+      "groups": 21,
+      "patches": 2560,
+      "per_season": [
+        640,
+        640,
+        640,
+        640
+      ],
+      "target_per_season": [
+        640.0,
+        640.0,
+        640.0,
+        640.0
+      ],
+      "share_of_training_portion": 0.1
+    }
+  ],
+  "nearest_other_fold_scene": {
+    "touching (<= tolerance)": 0,
+    "0-1 km": 0,
+    "1-5 km": 2,
+    "5-20 km": 7,
+    "20-50 km": 12,
+    "none within 50 km": 231
+  },
+  "all_assertions_passed": true
+}
