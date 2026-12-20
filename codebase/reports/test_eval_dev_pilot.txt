@@ -1,0 +1,15 @@
+  [PASS] pilot training lr_D 5e-5 exits 0
+  [PASS] pilot training lr_D 2e-4 exits 0
+  [PASS] evaluation exits 0 (SMOKE=1)
+  [PASS] pairing confirmed  ({'same_initial_weights': True, 'same_batch_order': True, 'same_steps': True})
+  [PASS] only lr_D and the run name differ in config  (['lr_initial_D', 'run_name', 'save_dir'])
+  [PASS] scores exactly fold 0's inner_val patches, for both runs
+  [PASS] patch metrics finite (NaN test fold never read)
+  [PASS] table has fidelity, alignment and perceptual rows
+  [PASS] trajectories read to the last update
+  [PASS] curve figure written
+  [PASS] bootstrap: constant difference gives a zero-width interval
+  [PASS] bootstrap: group-level signs give a wide interval around 0  ([-0.75, 0.75])
+  [PASS] refuses to run without KID / LPIPS unless SMOKE=1
+
+ALL PASS: 13/13

@@ -152,13 +152,14 @@ A lookup-table baseline is not necessary for the core paper.
 
 - Architecture: 3 × 64 ReLU hidden layers, 13 outputs, tanh output (same [-1, 1] range as the U-Net).
 - Inputs: normalized VV/VH (same normalization as the U-Net); the season-aware variant adds four one-hot season flags.
-- Loss: L1. Optimizer: Adam, LR 1e-3, batch 4,096 pixels.
+- Loss: L1. Optimizer: Adam, LR 1e-3 (constant, no LR schedule), default betas (0.9, 0.999), batch 4,096 pixels.
 - Data: the frozen pixel sample (`build_pixel_sample.py`, 1,000 fixed pixels per patch). Per fold, role `train` pixels for fitting, role `inner_val` pixels for selection; identical for every seed and variant. Training pixels are reshuffled every pass.
 - Budget: at most 20 passes over the training-pixel sample.
 - Selection: the pass with the lowest mean inner-validation L1 over all 13 bands (first minimum); stop after 3 consecutive passes without a strictly lower value.
 - Seeds: 42, 43, 44.
 - Fits whose best pass is pass 20 are flagged as still improving and are not extended.
 - Outer-test data are never used for fitting or selection.
+- Notes on these settings: the LR was not searched (Adam defaults). Early stopping selects the training duration; it does not do what LR decay does, and the MLP has no decay. The large number of training pixels does not rule out overfitting: they come from about 180 scenes per fold and are strongly correlated within scenes; inner-validation selection guards against it, but does not prove its absence.
 
 ### 4.2 Interpretation
 
@@ -578,4 +579,6 @@ Record necessary changes here:
 | 2026-12-20 | Fold data are read from the existing `X/y_{train,val,test}.npy` through the manifest's `source_split` / `source_row`, not from a rebuilt pooled array. | Same patches, no 100+ GB copy | No |
 | 2026-12-20 | Pixelwise-MLP settings fixed (section 4.1). The one choice not in the approved list, the tanh output layer, was made to match the U-Net's output range. | Section 4.1 requires settings before fitting | No |
 | 2026-12-20 | Training fold mode (`FOLD=k`): update t of T = 80,000 uses lr × min(1, (T − t + 1) / D) with D = 24,000, so the last update runs at lr / D; weights are initialized right after reseeding and the train shuffle has its own seeded generator (initial-weight and batch-order fingerprints logged for pairing); the early-abort rule is disabled and only logged (section 8.5); snapshots every 10 epochs; scoring uses the final weights. | Sections 5.1, 5.2, 8.5 | No |
+| 2026-12-20 | Development pilot before the 35 runs (development diagnostic, not in the final inventory): A3-g3 seed 42 on fold 0 at lr_D 5e-5 and 2e-4, full 80,000-update recipe, only lr_D differs (pairing verified), runs under `codebase/trained_dev/`. Scored on fold 0's inner_val only (`eval_dev_pilot.py`): stability, trajectories, losses and margins, L1, band-pass alignment, LPIPS and KID with fold-0 training windows, paired differences with geographic-group intervals. Decision rules: never pick the LR for higher alignment alone; document clear numerical failure or sustained collapse; if both train competently with different fidelity–perception tradeoffs, keep the core recipe and the planned lr_D checks; any change to the core recipe is proposed for approval first; inconclusive evidence is reported, with no added LRs, seeds or configurations. The 35 main runs wait for this pilot. | The inherited lr_D was set in exploratory runs and the audit left D strength unresolved; check the setup before final training | No |
+| 2026-12-20 | The pixelwise-MLP notes in section 4.1 were added to correct two claims made in discussion: early stopping does not do what LR decay does, and many correlated pixels do not rule out overfitting. | Accuracy | No |
 | 2026-12-19 | §9.1: "Resolve optical-processing differences explicitly" replaced by "Document optical-processing differences; perform official unit decoding only; do not harmonize radiometry." | No principled L2A-to-TOA conversion exists; a conversion chosen after loading the data would be performance-driven preprocessing | No (no SEN12TP data loaded) |

@@ -125,6 +125,7 @@ Script: `codebase/train_pix2pix_lpips_ssim_generate_checkpoints_latest.py`.
 | `folds.py` | frozen-manifest access (checksum enforced): `select(fold, role)`, `FoldDataset`, `fold_loaders` (seeded shuffle). Training: `FOLD=k` in the training script (80k-step schedule, pairing fingerprints, `LR_D`, no early abort); test `test_train_cv.py` |
 | `build_pixel_sample.py`, `fold_stats.py` | 1,000 fixed pixels per patch (`geo_folds/pixel_sample_*.npy`, gitignored); per-fold training-only percentiles, windows, global / seasonal medians, index medians (`geo_folds/fold_stats_f*.json`). Test `test_fold_data.py` |
 | `pixel_mlp.py` | pixelwise SAR baseline (settings fixed, plan 4.1): 30 fits -> `baselines_cv/` (npz weights, `mlp_fits.csv/json`); `load_npz` / `predict` for evaluation. Test `test_pixel_mlp.py` |
+| `eval_dev_pilot.py` | lr_D development pilot (fold 0 inner_val only): integrity and pairing checks, trajectory summary, curves, L1 / band-pass / LPIPS / KID / NDVI, paired group-bootstrap differences; `reports/dev_pilot/`. Test `test_eval_dev_pilot.py` |
 | `check_data_integrity.py` | raw GeoTIFFs: S1/S2 grid match, footprint overlap across splits in metres, pixel sample (NaN, zeros, out-of-clip) |
 | `show_finals.py` | qualitative panels of the finals, same patches for every arm (rule: evenly spaced, or `SCENE=`), fixed training windows: true / false colour, B8 band-pass, 13-band strips; `reports/finals_panels/`. Use this, not the old `infer_generate_optical*.py`, for paper figures |
 
@@ -201,6 +202,10 @@ leaves it unchanged) and is reported without a verdict.
 - Step 1 done (folds frozen 2026-12-20, see Data). **We are at step 2: prepare the code**
   (fold data access, fold-specific training statistics, training-script changes, baselines,
   metric definitions, statistics). The literature audit can still run in parallel.
+- **The 35 main runs are paused** until the lr_D development pilot is reviewed (plan change log,
+  2026-12-20): fold 0, A3-g3, seed 42, lr_D 5e-5 vs 2e-4, under `codebase/trained_dev/`, scored
+  on inner_val only by `eval_dev_pilot.py` (-> `reports/dev_pilot/`). Never score fold 0's outer
+  test with these runs. A recipe change needs the user's approval and a plan change-log entry.
 - New finding to respect: the current LR schedule trains the last epoch at lr = 0; the plan fixes
   it for new runs (80k steps, decay over the last 30%).
 - The user wants very short answers and does not want extra pre-registration rules re-proposed.
