@@ -1,0 +1,42 @@
+fold 0, inner_val only; device cuda:0; runs under /home/dll1801/mdpi_manuscript/code/bachelor-thesis/codebase/trained_dev
+
+=== 1. integrity === steps 80000 / 80000; pairing {'same_initial_weights': True, 'same_batch_order': True, 'same_steps': True}
+  config keys that differ: ['lr_initial_D', 'run_name', 'save_dir']  (expected only ['lr_initial_D', 'run_name', 'save_dir'])
+
+=== 2. training trajectories ===
+  epochs                                               56                      56
+  final_step                                        80000                   80000
+  all_logged_values_finite                           True                    True
+  nonfinite_columns                                    []                      []
+  d_collapse_epochs                                     0                       0
+  D_out_fake_min                      0.24617726003713622     0.24546775977237925
+  D_out_fake_last10                     0.320115243299801      0.2959129974716855
+  D_out_real_last10                   0.47298958007003467        0.51543149019067
+  margin_M_real_fake_last10           0.06507527828216553     0.14055072963237764
+  margin_C_real_shuf_last10           0.28202010989189147     0.36682918965816497
+  gan_l1_grad_ratio_last10             2.3957452665327805       4.811950264193153
+  inner_val_L1_final                  0.08743879382964223     0.08595172334462405
+  inner_val_L1_min                     0.0820230110315606     0.08113549908157439
+  inner_val_L1_min_epoch                               32                      11
+  probe_bp_corr_final                  0.1638842076063156     0.14409556984901428
+
+=== 3. final weights on fold 0 inner_val: 2560 patches, 21 groups; windows (fold 0 train p2-p98) {'B2': (747.0, 2214.0), 'B3': (530.9998779296875, 2638.0), 'B4': (307.9998474121094, 3688.000244140625), 'B8': (182.99996948242188, 4474.0)} ===
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+  metric              lrD 5e-5 (core)     lrD 2e-4       diff  95% group interval
+  l1_13                       0.08744      0.08595   -0.00149  [-0.0030, +0.0003]
+  l1_surface10                0.10373      0.10165   -0.00208  [-0.0041, +0.0002]
+  bp_corr_10m                 0.17126      0.15731   -0.01395  [-0.0325, +0.0065]
+  bp_std_ratio_10m            1.32652      1.25890   -0.06762  [-0.1212, -0.0144]
+  hf_corr_10m                 0.02121      0.02054   -0.00067  [-0.0043, +0.0025]
+  lpips                       0.56924      0.53938   -0.02986  [-0.0391, -0.0203]
+  ndvi_mae                    0.12266      0.12183   -0.00083  [-0.0029, +0.0014]
+  kid_rgb                     0.14839      0.11613   -0.03225  subset std [0.0030418813694268465, 0.0026798967737704515]
+  kid_false_colour            0.09911      0.08367   -0.01544  subset std [0.0027607104275375605, 0.0025829498190432787]
+  lower is better: l1, lpips, ndvi_mae, kid; higher is better: bp/hf corr; bp_std_ratio: 1 = target amplitude
+
+files in /home/dll1801/mdpi_manuscript/code/bachelor-thesis/codebase/reports/dev_pilot: dev_pilot_lrD.json, dev_pilot_per_patch.csv, dev_pilot_curves.png

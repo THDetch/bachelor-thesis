@@ -1,0 +1,170 @@
+{
+  "fold": 0,
+  "role": "inner_val",
+  "patches": 2560,
+  "groups": 21,
+  "pairing": {
+    "same_initial_weights": true,
+    "same_batch_order": true,
+    "same_steps": true
+  },
+  "config_keys_differing": [
+    "lr_initial_D",
+    "run_name",
+    "save_dir"
+  ],
+  "trajectories": {
+    "lrD 5e-5 (core)": {
+      "epochs": 56,
+      "final_step": 80000,
+      "all_logged_values_finite": true,
+      "nonfinite_columns": [],
+      "d_collapse_epochs": 0,
+      "D_out_fake_min": 0.24617726003713622,
+      "D_out_fake_last10": 0.320115243299801,
+      "D_out_real_last10": 0.47298958007003467,
+      "margin_M_real_fake_last10": 0.06507527828216553,
+      "margin_C_real_shuf_last10": 0.28202010989189147,
+      "gan_l1_grad_ratio_last10": 2.3957452665327805,
+      "inner_val_L1_final": 0.08743879382964223,
+      "inner_val_L1_min": 0.0820230110315606,
+      "inner_val_L1_min_epoch": 32,
+      "probe_bp_corr_final": 0.1638842076063156
+    },
+    "lrD 2e-4": {
+      "epochs": 56,
+      "final_step": 80000,
+      "all_logged_values_finite": true,
+      "nonfinite_columns": [],
+      "d_collapse_epochs": 0,
+      "D_out_fake_min": 0.24546775977237925,
+      "D_out_fake_last10": 0.2959129974716855,
+      "D_out_real_last10": 0.51543149019067,
+      "margin_M_real_fake_last10": 0.14055072963237764,
+      "margin_C_real_shuf_last10": 0.36682918965816497,
+      "gan_l1_grad_ratio_last10": 4.811950264193153,
+      "inner_val_L1_final": 0.08595172334462405,
+      "inner_val_L1_min": 0.08113549908157439,
+      "inner_val_L1_min_epoch": 11,
+      "probe_bp_corr_final": 0.14409556984901428
+    }
+  },
+  "table": [
+    {
+      "metric": "l1_13",
+      "lrD 5e-5 (core)": 0.08743815432098927,
+      "lrD 2e-4": 0.08595246101867815,
+      "diff_2e-4_minus_5e-5": -0.0014856933023111168,
+      "ci95_group_bootstrap": [
+        -0.003017784695816507,
+        0.00025852952128129966
+      ]
+    },
+    {
+      "metric": "l1_surface10",
+      "lrD 5e-5 (core)": 0.1037311069901989,
+      "lrD 2e-4": 0.10165483942419087,
+      "diff_2e-4_minus_5e-5": -0.002076267566008025,
+      "ci95_group_bootstrap": [
+        -0.004072600026484094,
+        0.00017521549064763257
+      ]
+    },
+    {
+      "metric": "bp_corr_10m",
+      "lrD 5e-5 (core)": 0.1712551992972749,
+      "lrD 2e-4": 0.15730520388624428,
+      "diff_2e-4_minus_5e-5": -0.013949995411030619,
+      "ci95_group_bootstrap": [
+        -0.03246961415997632,
+        0.006490041040927954
+      ]
+    },
+    {
+      "metric": "bp_std_ratio_10m",
+      "lrD 5e-5 (core)": 1.3265166277589742,
+      "lrD 2e-4": 1.2588969559350516,
+      "diff_2e-4_minus_5e-5": -0.06761967182392259,
+      "ci95_group_bootstrap": [
+        -0.1212135640087217,
+        -0.014441149752054882
+      ]
+    },
+    {
+      "metric": "hf_corr_10m",
+      "lrD 5e-5 (core)": 0.021207013812778543,
+      "lrD 2e-4": 0.020536896205592826,
+      "diff_2e-4_minus_5e-5": -0.0006701176071857162,
+      "ci95_group_bootstrap": [
+        -0.004316687986144982,
+        0.0024801071775622957
+      ]
+    },
+    {
+      "metric": "lpips",
+      "lrD 5e-5 (core)": 0.5692389506846667,
+      "lrD 2e-4": 0.539377927192254,
+      "diff_2e-4_minus_5e-5": -0.029861023492412708,
+      "ci95_group_bootstrap": [
+        -0.039097227600867764,
+        -0.020258858931339805
+      ]
+    },
+    {
+      "metric": "ndvi_mae",
+      "lrD 5e-5 (core)": 0.12266420816158644,
+      "lrD 2e-4": 0.12183159898413579,
+      "diff_2e-4_minus_5e-5": -0.0008326091774506494,
+      "ci95_group_bootstrap": [
+        -0.00287999956865856,
+        0.001423708085099545
+      ]
+    },
+    {
+      "metric": "kid_rgb",
+      "lrD 5e-5 (core)": 0.14838719367980957,
+      "lrD 2e-4": 0.11613458395004272,
+      "diff_2e-4_minus_5e-5": -0.032252609729766846,
+      "subset_std": [
+        0.0030418813694268465,
+        0.0026798967737704515
+      ],
+      "ci95_group_bootstrap": null
+    },
+    {
+      "metric": "kid_false_colour",
+      "lrD 5e-5 (core)": 0.09910804778337479,
+      "lrD 2e-4": 0.08367300033569336,
+      "diff_2e-4_minus_5e-5": -0.015435047447681427,
+      "subset_std": [
+        0.0027607104275375605,
+        0.0025829498190432787
+      ],
+      "ci95_group_bootstrap": null
+    }
+  ],
+  "windows_dn": {
+    "B2": [
+      747.0,
+      2214.0
+    ],
+    "B3": [
+      530.9998779296875,
+      2638.0
+    ],
+    "B4": [
+      307.9998474121094,
+      3688.000244140625
+    ],
+    "B8": [
+      182.99996948242188,
+      4474.0
+    ]
+  },
+  "smoke": false,
+  "bootstrap": {
+    "n": 2000,
+    "seed": 0,
+    "unit": "geographic group"
+  }
+}

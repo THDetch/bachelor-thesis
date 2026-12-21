@@ -1,0 +1,2 @@
+32000 patches, 1000 pixels each, patch 256x256, X 2 / y 13 channels
+wrote pixel_sample_{X,y,pos}.npy and pixel_sample.json to /home/dll1801/mdpi_manuscript/code/bachelor-thesis/codebase/geo_folds

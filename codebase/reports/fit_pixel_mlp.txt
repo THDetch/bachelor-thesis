@@ -1,0 +1,40 @@
+device cuda:0; settings {"hidden": 64, "depth": 3, "activation": "relu", "output": "tanh", "n_out": 13, "loss": "l1", "optimizer": "adam", "lr": 0.001, "batch": 4096, "max_passes": 20, "patience": 3, "selection": "lowest mean inner-val L1 over 13 bands, first minimum", "seeds": [42, 43, 44]}
+pixel sample: 1000 px per patch, seed 20261220
+
+outer 0: train 23039 patches / 23,039,000 px, inner_val 2560 / 2,560,000 px
+  mlp_sar_f0_s42: best pass 2 of 5, inner-val L1 0.10621, 24 s
+  mlp_sar_f0_s43: best pass 1 of 4, inner-val L1 0.10644, 21 s
+  mlp_sar_f0_s44: best pass 1 of 4, inner-val L1 0.10629, 21 s
+  mlp_sar_season_f0_s42: best pass 10 of 13, inner-val L1 0.12443, 65 s
+  mlp_sar_season_f0_s43: best pass 3 of 6, inner-val L1 0.12404, 30 s
+  mlp_sar_season_f0_s44: best pass 2 of 5, inner-val L1 0.12533, 25 s
+outer 1: train 23041 patches / 23,041,000 px, inner_val 2560 / 2,560,000 px
+  mlp_sar_f1_s42: best pass 5 of 8, inner-val L1 0.08355, 43 s
+  mlp_sar_f1_s43: best pass 1 of 4, inner-val L1 0.08317, 21 s
+  mlp_sar_f1_s44: best pass 4 of 7, inner-val L1 0.08405, 34 s
+  mlp_sar_season_f1_s42: best pass 5 of 8, inner-val L1 0.08232, 39 s
+  mlp_sar_season_f1_s43: best pass 1 of 4, inner-val L1 0.08261, 20 s
+  mlp_sar_season_f1_s44: best pass 10 of 13, inner-val L1 0.08285, 63 s
+outer 2: train 23039 patches / 23,039,000 px, inner_val 2561 / 2,561,000 px
+  mlp_sar_f2_s42: best pass 6 of 9, inner-val L1 0.13071, 42 s
+  mlp_sar_f2_s43: best pass 3 of 6, inner-val L1 0.13206, 28 s
+  mlp_sar_f2_s44: best pass 4 of 7, inner-val L1 0.13172, 33 s
+  mlp_sar_season_f2_s42: best pass 2 of 5, inner-val L1 0.12824, 24 s
+  mlp_sar_season_f2_s43: best pass 3 of 6, inner-val L1 0.12767, 30 s
+  mlp_sar_season_f2_s44: best pass 4 of 7, inner-val L1 0.12755, 34 s
+outer 3: train 23039 patches / 23,039,000 px, inner_val 2561 / 2,561,000 px
+  mlp_sar_f3_s42: best pass 9 of 12, inner-val L1 0.09896, 59 s
+  mlp_sar_f3_s43: best pass 1 of 4, inner-val L1 0.09904, 20 s
+  mlp_sar_f3_s44: best pass 1 of 4, inner-val L1 0.09905, 19 s
+  mlp_sar_season_f3_s42: best pass 4 of 7, inner-val L1 0.09561, 36 s
+  mlp_sar_season_f3_s43: best pass 1 of 4, inner-val L1 0.09565, 22 s
+  mlp_sar_season_f3_s44: best pass 1 of 4, inner-val L1 0.09573, 20 s
+outer 4: train 23040 patches / 23,040,000 px, inner_val 2560 / 2,560,000 px
+  mlp_sar_f4_s42: best pass 6 of 9, inner-val L1 0.10858, 45 s
+  mlp_sar_f4_s43: best pass 1 of 4, inner-val L1 0.10856, 19 s
+  mlp_sar_f4_s44: best pass 2 of 5, inner-val L1 0.10849, 24 s
+  mlp_sar_season_f4_s42: best pass 1 of 4, inner-val L1 0.10698, 22 s
+  mlp_sar_season_f4_s43: best pass 1 of 4, inner-val L1 0.10686, 21 s
+  mlp_sar_season_f4_s44: best pass 2 of 5, inner-val L1 0.10692, 28 s
+
+30 fits; flagged still improving at the limit: 0

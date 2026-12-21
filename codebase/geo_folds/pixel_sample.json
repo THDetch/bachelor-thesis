@@ -1,0 +1,16 @@
+{
+  "seed": 20261220,
+  "px_per_patch": 1000,
+  "patches": 32000,
+  "patch_hw": [
+    256,
+    256
+  ],
+  "x_channels": 2,
+  "y_channels": 13,
+  "order": "fold_manifest.csv row order",
+  "draw": "np.random.default_rng([seed, split_code, source_row]).choice(h*w, px, replace=False), sorted; split_code = index in (train, val, test)",
+  "manifest": "/home/dll1801/mdpi_manuscript/code/bachelor-thesis/codebase/geo_folds/fold_manifest.csv",
+  "manifest_sha256": "8e03fdd3fc07dd2d707a81d5d942692a53eb6e8fafd2185221d6c28be36f2719",
+  "data_dir": "/home/dll1801/mdpi_manuscript/code/bachelor-thesis/codebase/dataset_all_seasons_scenesplit"
+}

@@ -6,13 +6,13 @@
   [PASS] invalid fold rejected
   [PASS] build_pixel_sample exits 0  (
 train:   0%|          | 0/1 [00:00<?, ?it/s]
-train: 100%|##########| 1/1 [00:00<00:00, 97.78it/s]
+train: 100%|██████████| 1/1 [00:00<00:00, 209.62it/s]
 
 val:   0%|          | 0/1 [00:00<?, ?it/s]
-val: 100%|##########| 1/1 [00:00<00:00, 2089.84it/s]
+val: 100%|██████████| 1/1 [00:00<00:00, 2195.97it/s]
 
 test:   0%|          | 0/1 [00:00<?, ?it/s]
-test: 100%|##########| 1/1 [00:00<00:00, 2941.31it/s]
+test: 100%|██████████| 1/1 [00:00<00:00, 2215.69it/s]
 )
   [PASS] pixel sample holds the right pixels, no repeats
   [PASS] pixel positions depend only on (split, row)

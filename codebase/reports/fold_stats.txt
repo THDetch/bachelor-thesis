@@ -1,0 +1,8 @@
+outer 0: 23039 training patches, display window [300, 3700] DN, NDVI median 0.279, NDWI median -0.305
+outer 1: 23041 training patches, display window [300, 3150] DN, NDVI median 0.287, NDWI median -0.306
+outer 2: 23039 training patches, display window [300, 3300] DN, NDVI median 0.296, NDWI median -0.304
+outer 3: 23039 training patches, display window [350, 3500] DN, NDVI median 0.289, NDWI median -0.304
+outer 4: 23040 training patches, display window [300, 3300] DN, NDVI median 0.289, NDWI median -0.306
+
+sanity, old training split vs the files used so far: {"patches": 25697, "percentile_max_abs_diff_dn": {"p2": 8.58306884765625e-06, "p50": 0.9999260902404785, "p98": 1.0000805854797363}, "median_max_abs_diff_dn": {"all": 5.0002336502075195, "spring": 11.999905109405518, "summer": 59.999823570251465, "fall": 3.999769687652588, "winter": 11.999905109405518}}
+wrote fold_stats_f0..f4.json, fold_stats_summary.csv, fold_stats_sanity.json to /home/dll1801/mdpi_manuscript/code/bachelor-thesis/codebase/geo_folds

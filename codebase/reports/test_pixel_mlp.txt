@@ -9,7 +9,7 @@
   [PASS] selection rule respected
   [PASS] sar MLP beats the training-median baseline  (0.1999 vs median 0.2850)
   [PASS] sar MLP reaches the best L1 possible without the season  (0.1999 vs oracle 0.2000)
-  [PASS] sar_season MLP reaches the noise floor  (0.0164 vs noise 0.0160)
+  [PASS] sar_season MLP reaches the noise floor  (0.0163 vs noise 0.0160)
   [PASS] saved weights reproduce the reported inner-val L1
   [PASS] predict on patches: shape and per-item season
   [PASS] meta records fold rows and settings
@@ -27,7 +27,7 @@
   [PASS] forced limit: last pass strictly best (precondition)  (curve [0.20183, 0.19998])
   [PASS] forced limit: run stops at the limit, not extended
   [PASS] forced limit: flag raised
-device cpu; settings {"hidden": 64, "depth": 3, "activation": "relu", "output": "tanh", "n_out": 13, "loss": "l1", "optimizer": "adam", "lr": 0.001, "batch": 4096, "max_passes": 2, "patience": 3, "selection": "lowest mean inner-val L1 over 13 bands, first minimum", "seeds": [42, 43, 44]}
+device cuda:0; settings {"hidden": 64, "depth": 3, "activation": "relu", "output": "tanh", "n_out": 13, "loss": "l1", "optimizer": "adam", "lr": 0.001, "batch": 4096, "max_passes": 2, "patience": 3, "selection": "lowest mean inner-val L1 over 13 bands, first minimum", "seeds": [42, 43, 44]}
 pixel sample: 1000 px per patch, seed 1
 
 outer 0: train 120 patches / 120,000 px, inner_val 40 / 40,000 px
