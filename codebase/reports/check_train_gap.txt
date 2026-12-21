@@ -1,0 +1,25 @@
+fold 0; device cuda:0; batch 16; L1 = torch.nn.L1Loss, normalised [-1, 1], 13 bands
+training sample: 2560 of 23039 train patches (spring 640, summer 640, fall 640, winter 640), 180 of 180 scenes
+inner_val: all 2560 patches, 21 scenes
+
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+=== lrD 5e-5 (core)  (/home/dll1801/mdpi_manuscript/code/bachelor-thesis/codebase/trained_dev/cv_f0_A3-g3_s42/pix2pix)
+  history, final epoch (step 80000): online train 0.05127, val 0.08744, gap +0.03617
+  final weights, eval():  train sample 0.04777, inner_val 0.08744, gap +0.03967
+  final weights, train(): train sample 0.05303, inner_val 0.09813
+  inner_val eval() reproduces history val_L1 (|diff| < 1e-4): True (-7.97e-07)
+  by season, eval(): spring train 0.0535 / val 0.0765; summer train 0.0461 / val 0.1298; fall train 0.0470 / val 0.0741; winter train 0.0445 / val 0.0693
+
+G norm -->  batch
+Initialized with device cuda:0
+initialize network with normal
+=== lrD 2e-4  (/home/dll1801/mdpi_manuscript/code/bachelor-thesis/codebase/trained_dev/cv_f0_A3-g3_s42_lrD0.0002/pix2pix)
+  history, final epoch (step 80000): online train 0.05055, val 0.08595, gap +0.03540
+  final weights, eval():  train sample 0.04706, inner_val 0.08595, gap +0.03889
+  final weights, train(): train sample 0.05225, inner_val 0.09510
+  inner_val eval() reproduces history val_L1 (|diff| < 1e-4): True (+7.33e-07)
+  by season, eval(): spring train 0.0520 / val 0.0762; summer train 0.0459 / val 0.1275; fall train 0.0464 / val 0.0746; winter train 0.0440 / val 0.0656
+
+wrote /home/dll1801/mdpi_manuscript/code/bachelor-thesis/codebase/reports/dev_pilot/train_gap.json and train_gap.csv
