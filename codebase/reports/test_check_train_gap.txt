@@ -1,0 +1,13 @@
+  [PASS] pilot training lr_D 5e-5 exits 0
+  [PASS] pilot training lr_D 2e-4 exits 0
+  [PASS] check_train_gap exits 0
+  [PASS] training sample inside fold 0 train role only
+  [PASS] at most N_PER_SEASON patches per season
+  [PASS] cv_f0_A3-g3_s42: inner_val eval() reproduces history val_L1
+  [PASS] cv_f0_A3-g3_s42: all four scores finite
+  [PASS] cv_f0_A3-g3_s42_lrD0.0002: inner_val eval() reproduces history val_L1
+  [PASS] cv_f0_A3-g3_s42_lrD0.0002: all four scores finite
+  [PASS] csv written
+  [PASS] report written
+
+ALL PASS: 11/11
