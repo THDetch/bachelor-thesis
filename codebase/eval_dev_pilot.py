@@ -60,8 +60,9 @@ INDEX_DN_FLOOR = 100.0
 NATIVE = bands.indices(bands.NATIVE_10M, bands.ALL)
 SURF = bands.indices(bands.SURFACE, bands.ALL)
 IDX = {b: bands.ALL.index(b) for b in ("B2", "B3", "B4", "B8")}
-PATCH_METRICS = ("l1_13", "l1_surface10", "bp_corr_10m", "bp_std_ratio_10m", "hf_corr_10m",
-                 "lpips", "ndvi_mae")
+PATCH_METRICS = ("l1_13", "l1_surface10", "sam_deg", "bp_corr_10m", "bp_std_ratio_10m",
+                 "hf_corr_10m", "lpips", "ndvi_mae")
+FLAT_STD = 1e-6          # band-pass / high-pass std below this: correlation undefined (NaN)
 HIST_COLS = ("train_G_GAN", "train_G_L1_raw", "val_L1", "train_D_loss", "train_D_out_real",
              "train_D_out_fake", "train_D_out_mismatch", "probe_margin_real_fake",
              "probe_margin_real_shuf", "probe_bp_corr_10m", "train_gan_l1_grad_ratio", "lr_D")
@@ -134,7 +135,13 @@ def stack_triple(dn, names, win):
     return x.round().clamp(0, 255).to(torch.uint8)
 
 
-def score(net, ds, ctx, device, kid_cls, lp):
+def score(predict, ds, ctx, device, kid_cls, lp):
+    """predict(x, idx) -> normalised (N, H, W, 13) prediction for dataset positions idx; a
+    generator can be passed directly (called as net(x))."""
+    from block_a_metrics import sam_deg
+    if isinstance(predict, torch.nn.Module):
+        net = predict
+        predict = lambda x, idx: net(x)                                # noqa: E731
     lo, hi, win = ctx
     n = len(ds)
     per = {k: np.empty(n) for k in PATCH_METRICS}
@@ -153,19 +160,23 @@ def score(net, ds, ctx, device, kid_cls, lp):
             pairs = [ds.arrays(i) for i in idx]
             x = torch.from_numpy(np.stack([p[0] for p in pairs])).to(device)
             real = torch.from_numpy(np.stack([p[1] for p in pairs])).to(device)
-            pred = net(x)
+            pred = predict(x, list(idx))
             sl = slice(s, s + len(pairs))
             err = (pred - real).abs()
             per["l1_13"][sl] = err.mean((1, 2, 3)).cpu().numpy()
             per["l1_surface10"][sl] = err[..., SURF].mean((1, 2, 3)).cpu().numpy()
             f_bp = _blur(pred, BP_SIGMA_LO) - _blur(pred, BP_SIGMA_HI)
             r_bp = _blur(real, BP_SIGMA_LO) - _blur(real, BP_SIGMA_HI)
-            per["bp_corr_10m"][sl] = _corr(f_bp, r_bp)[:, NATIVE].mean(1).cpu().numpy()
+            flat = f_bp.std((1, 2)) < FLAT_STD
+            per["bp_corr_10m"][sl] = _corr(f_bp, r_bp).masked_fill(flat, float("nan"))[
+                :, NATIVE].mean(1).cpu().numpy()
             per["bp_std_ratio_10m"][sl] = (f_bp.std((1, 2)) / (r_bp.std((1, 2)) + 1e-12))[
                 :, NATIVE].mean(1).cpu().numpy()
             f_hf, r_hf = pred - _blur(pred, HF_SIGMA), real - _blur(real, HF_SIGMA)
-            per["hf_corr_10m"][sl] = _corr(f_hf, r_hf)[:, NATIVE].mean(1).cpu().numpy()
+            per["hf_corr_10m"][sl] = _corr(f_hf, r_hf).masked_fill(
+                f_hf.std((1, 2)) < FLAT_STD, float("nan"))[:, NATIVE].mean(1).cpu().numpy()
             f_dn, r_dn = lo + (pred + 1) * 0.5 * (hi - lo), lo + (real + 1) * 0.5 * (hi - lo)
+            per["sam_deg"][sl] = sam_deg(f_dn, r_dn).cpu().numpy()
             if lp is not None:
                 to_lp = lambda d: (((d[..., rgb] - rgb_lo) / (rgb_hi - rgb_lo)).clamp(0, 1)  # noqa
                                    * 2 - 1).permute(0, 3, 1, 2).contiguous()

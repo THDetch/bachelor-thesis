@@ -1,0 +1,26 @@
+  [PASS] training L1-only lr_D 5e-5 exits 0
+  [PASS] training A3-g3 lr_D 5e-5 exits 0
+  [PASS] training A3-g3 lr_D 2e-4 exits 0
+  [PASS] eval_dev_ladder exits 0
+  [PASS] all three networks paired with the core run
+  [PASS] config differences exactly as expected (L1-only: arm, lambda_GAN; 2e-4: lr_D)
+  [PASS] seven methods in the table
+  [PASS] flat median predictions: band-pass correlation undefined
+  [PASS] per-season median has L1 skill 0 against itself
+  [PASS] network metrics finite
+  [PASS] per-patch rows = 7 methods x inner_val, only inner_val patches
+  [PASS] show_dev_panels exits 0
+  [PASS] inner_val: selection non-empty and inside the role
+  [PASS] inner_val: raw GeoTIFF check ok
+  [PASS] inner_val: a B4/B8 swap would be detected
+  [PASS] inner_val true_colour figure written
+  [PASS] inner_val false_colour figure written
+  [PASS] train: selection non-empty and inside the role
+  [PASS] train: raw GeoTIFF check ok
+  [PASS] train: a B4/B8 swap would be detected
+  [PASS] train true_colour figure written
+  [PASS] train false_colour figure written
+  [PASS] selection deterministic
+  [PASS] swapped bands in a raw file -> MISMATCH and non-zero exit
+
+ALL PASS: 24/24

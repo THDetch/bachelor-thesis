@@ -10,5 +10,6 @@
   [PASS] curve figure written
   [PASS] bootstrap: constant difference gives a zero-width interval
   [PASS] bootstrap: group-level signs give a wide interval around 0  ([-0.75, 0.75])
+  [PASS] refuses to run without KID / LPIPS unless SMOKE=1
 
-ALL PASS: 12/12
+ALL PASS: 13/13
